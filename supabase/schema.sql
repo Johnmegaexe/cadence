@@ -222,10 +222,15 @@ create policy "profiles_update_own" on public.profiles
   with check (id = (select auth.uid()));
 
 -- Lists: owner full access; shared users read-only on list metadata
+-- Note: direct `owner_id = (select auth.uid())` check ensures INSERT ... RETURNING * succeeds
+-- because newly inserted tuples are not yet visible inside SECURITY DEFINER lookups.
 drop policy if exists "lists_select_accessible" on public.lists;
 create policy "lists_select_accessible" on public.lists
   for select to authenticated
-  using (public.can_read_list(id));
+  using (
+    owner_id = (select auth.uid())
+    or public.can_read_list(id)
+  );
 
 drop policy if exists "lists_insert_own" on public.lists;
 create policy "lists_insert_own" on public.lists
@@ -278,7 +283,10 @@ create policy "list_shares_delete" on public.list_shares
 drop policy if exists "items_select_accessible" on public.items;
 create policy "items_select_accessible" on public.items
   for select to authenticated
-  using (public.can_read_list(list_id));
+  using (
+    created_by = (select auth.uid())
+    or public.can_read_list(list_id)
+  );
 
 drop policy if exists "items_insert_editable" on public.items;
 create policy "items_insert_editable" on public.items

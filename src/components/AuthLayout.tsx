@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Check, Moon, ShieldCheck, Sparkles, Sun, Zap } from 'lucide-react';
 import { CadenceLogo } from './BrandLogo';
 import { useTheme } from '../context/ThemeContext';
@@ -42,7 +43,9 @@ export function AuthLayout({
       {/* Left Hero Panel (Desktop) */}
       <div className="relative hidden flex-col justify-between overflow-hidden p-12 lg:flex lg:w-[54%] xl:p-16">
         <div className="relative z-10 flex items-center justify-between">
-          <CadenceLogo size={36} showWordmark />
+          <Link to="/" aria-label="Back to Cadence home">
+            <CadenceLogo size={36} showWordmark />
+          </Link>
           {isDevMockEnabled && (
             <span className="rounded-full border border-amber-300/70 bg-amber-50/90 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
               Local Preview Mode
@@ -139,7 +142,9 @@ export function AuthLayout({
       {/* Right Auth Form Panel */}
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 py-12 sm:px-8">
         <div className="mb-8 flex flex-col items-center gap-2 lg:hidden">
-          <CadenceLogo size={44} showWordmark />
+          <Link to="/" aria-label="Back to Cadence home">
+            <CadenceLogo size={44} showWordmark />
+          </Link>
           {isDevMockEnabled && (
             <span className="rounded-full border border-amber-300/70 bg-amber-50/90 px-3 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
               Local Preview Mode

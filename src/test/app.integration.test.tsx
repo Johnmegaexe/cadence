@@ -23,6 +23,20 @@ describe('Cadence integration flows', () => {
     window.history.pushState({}, '', '/app');
   });
 
+  it('shows the landing page at / with Log in and Get started links for signed-out visitors', async () => {
+    window.history.pushState({}, '', '/');
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { name: /your tasks, in perfect cadence/i }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /log in/i })[0]).toHaveAttribute('href', '/login');
+    expect(screen.getAllByRole('link', { name: /get started/i })[0]).toHaveAttribute(
+      'href',
+      '/signup',
+    );
+  });
+
   it('redirects signed-out visitors to /login and shows validation errors', async () => {
     const user = userEvent.setup();
     render(<App />);
