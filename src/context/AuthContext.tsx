@@ -13,6 +13,7 @@ interface AuthContextValue {
   resetPasswordForEmail: (email: string) => Promise<{ error: string | null }>;
   updatePassword: (password: string) => Promise<{ error: string | null }>;
   signInWithOAuth: (provider: 'google' | 'github') => Promise<{ error: string | null }>;
+  updateProfile: (displayName: string) => Promise<AuthResult>;
   clearPasswordRecovery: () => void;
 }
 
@@ -99,6 +100,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return getBackend().signInWithOAuth(provider, redirectTo);
   }, []);
 
+  const updateProfile = useCallback(async (displayName: string) => {
+    const res = await getBackend().updateProfile({ displayName });
+    if (res.user) setUser(res.user);
+    return res;
+  }, []);
+
   const clearPasswordRecovery = useCallback(() => setIsPasswordRecovery(false), []);
 
   const value = useMemo<AuthContextValue>(
@@ -112,6 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       resetPasswordForEmail,
       updatePassword,
       signInWithOAuth,
+      updateProfile,
       clearPasswordRecovery,
     }),
     [
@@ -124,6 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       resetPasswordForEmail,
       updatePassword,
       signInWithOAuth,
+      updateProfile,
       clearPasswordRecovery,
     ],
   );

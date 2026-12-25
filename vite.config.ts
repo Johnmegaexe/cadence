@@ -26,5 +26,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     css: true,
+    // The integration suite drives the whole app through jsdom; on loaded CI
+    // runners a full sign-in + CRUD pass can take well over the 5s default.
+    testTimeout: 30000,
   },
 });

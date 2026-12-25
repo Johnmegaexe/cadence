@@ -13,7 +13,12 @@
 - **Server-Side Persistence & Isolation**: All accounts, lists, and tasks live in Supabase Postgres with **non-recursive Row Level Security (RLS)** so one user can never read or modify another user's data—even via direct REST calls or URL tampering.
 
 ### Stretch Goals & Extra Craft
-- **Due Dates & Overdue Highlighting**: Timezone-safe local date picker (`Today`, `Tomorrow`, `Next week`, or custom date) with coral/rose highlighting for overdue open items.
+- **Task Detail Modal**: Click a task's name to open a full record — rename, rich notes (auto-saved on blur), due date, priority, status, list, created/completed timestamps, and a two-step delete. Hovering a task instead reveals a **pen icon** for fast inline renaming, so the two actions never collide.
+- **Add to Calendar**: Any task with a due date can be pushed to **Google Calendar**, **Outlook Web**, or downloaded as a standards-compliant **`.ics`** file (RFC 5545 escaping + line folding, end-exclusive all-day range, 9-hour reminder) for Apple Calendar and everything else.
+- **Due Dates & Overdue Highlighting**: Timezone-safe date dropdown with quick presets (`Today`, `Tomorrow`, `Weekend`, `Next week`) and a full month calendar grid, with coral/rose highlighting for overdue open items.
+- **Priority Dropdown**: Every task row in both List and Table view carries a real priority (severity) menu — `High`, `Medium`, `Low`, `None` — instead of click-to-cycle guessing.
+- **Profile & Settings**: A tabbed account centre reachable from the sidebar or the mobile header avatar — display name, email, workspace stats, theme (Light / Dark / System), default task layout, avatar colour, password change, install, and sign-out.
+- **Native-feeling Mobile Sheets**: Below `sm`, every dropdown and modal becomes a portalled bottom sheet with a grabber, flick-down-to-dismiss, background scroll lock, and home-indicator safe-area padding. Dropdowns are portalled on desktop too, so they can never be clipped by a scrolling table or a swipeable row.
 - **Smart Natural Quick-Add**: Type `"Finalize slides tomorrow !high"` to auto-detect due date & priority chips inline as you type.
 - **Drag-and-Drop on Desktop & Mobile**: Powered by `@dnd-kit` with dedicated grip handles (`touch-none` only on the handle so phone vertical scroll stays smooth) across both **List** and **Table** views, persisted atomically via Postgres RPCs.
 - **Table View (Asana/ClickUp/Jira-style)**: Switch between serene **List** view and structured **Table** view with sortable columns and row reshuffling.

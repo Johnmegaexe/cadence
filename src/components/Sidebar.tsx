@@ -25,6 +25,7 @@ import {
   Moon,
   Plus,
   Search,
+  Settings,
   Share2,
   Sun,
   Trash2,
@@ -32,7 +33,13 @@ import {
   X,
 } from 'lucide-react';
 import { CadenceLogo } from './BrandLogo';
-import { LIST_COLORS, type TodoList, type UserProfile } from '../types/domain';
+import { UserAvatar } from './UserAvatar';
+import {
+  LIST_COLORS,
+  type AvatarAccentId,
+  type TodoList,
+  type UserProfile,
+} from '../types/domain';
 import { isDevMockEnabled } from '../lib/env';
 
 function SortableListItem({
@@ -150,6 +157,8 @@ export function Sidebar({
   resolvedTheme,
   onToggleTheme,
   onSignOut,
+  onOpenProfile,
+  avatarAccent,
   mobileOpen,
   onCloseMobile,
 }: {
@@ -171,6 +180,8 @@ export function Sidebar({
   resolvedTheme: 'light' | 'dark';
   onToggleTheme: () => void;
   onSignOut: () => void;
+  onOpenProfile: () => void;
+  avatarAccent: AvatarAccentId;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }) {
@@ -213,8 +224,6 @@ export function Sidebar({
     setNewName('');
     setCreatingList(false);
   };
-
-  const initials = (user.displayName || user.email).slice(0, 2).toUpperCase();
 
   const content = (
     <div className="flex h-full flex-col">
@@ -458,12 +467,19 @@ export function Sidebar({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 rounded-2xl bg-slate-200/50 px-2.5 py-2 dark:bg-white/6">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-sky-500 text-xs font-bold text-white shadow-xs">
-              {initials}
-            </div>
-            <div className="min-w-0">
+        <div className="flex items-center justify-between gap-1 rounded-2xl bg-slate-200/50 px-2 py-2 dark:bg-white/6">
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile();
+              onOpenProfile();
+            }}
+            aria-label="Open profile settings"
+            title="Profile & settings"
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-0.5 py-0.5 text-left transition hover:bg-white/70 active:scale-[0.99] dark:hover:bg-white/8"
+          >
+            <UserAvatar user={user} accent={avatarAccent} size="sm" />
+            <div className="min-w-0 flex-1">
               <div className="truncate text-xs font-semibold text-slate-900 dark:text-white">
                 {user.displayName}
               </div>
@@ -471,13 +487,14 @@ export function Sidebar({
                 {user.email}
               </div>
             </div>
-          </div>
+            <Settings className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+          </button>
           <button
             type="button"
             onClick={onSignOut}
             aria-label="Sign out"
             title="Sign out"
-            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-white hover:text-rose-600 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-rose-300"
+            className="shrink-0 rounded-lg p-1.5 text-slate-500 transition hover:bg-white hover:text-rose-600 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-rose-300"
           >
             <LogOut className="h-4 w-4" />
           </button>

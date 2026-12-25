@@ -183,6 +183,28 @@ export const supabaseBackend: BackendAdapter = {
     return { error: error ? normalizeAuthError(error, 'login') : null };
   },
 
+  async updateProfile(patch: { displayName: string }): Promise<AuthResult> {
+    const supabase = getSupabaseClient();
+    const displayName = patch.displayName.trim();
+    if (!displayName) return { user: null, error: 'Please enter a display name.' };
+    if (displayName.length > 60) {
+      return { user: null, error: 'Display name must be 60 characters or fewer.' };
+    }
+
+    const { data, error } = await supabase.auth.updateUser({
+      data: { display_name: displayName },
+    });
+    if (error) return { user: null, error: normalizeAuthError(error, 'profile') };
+
+    // Mirror into `profiles` so collaborators see the new name too. Best effort:
+    // the auth metadata above is the source of truth for the signed-in session.
+    if (data.user) {
+      await supabase.from('profiles').update({ display_name: displayName }).eq('id', data.user.id);
+    }
+
+    return { user: mapUser(data.user), error: null };
+  },
+
   async fetchLists(userId: string): Promise<TodoList[]> {
     const supabase = getSupabaseClient();
 

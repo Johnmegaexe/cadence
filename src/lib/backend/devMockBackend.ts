@@ -466,6 +466,26 @@ export const devMockBackend: BackendAdapter = {
     return { error: 'OAuth is disabled in local preview mode. Use email and password instead.' };
   },
 
+  async updateProfile(patch: { displayName: string }): Promise<AuthResult> {
+    const active = getActiveUser();
+    if (!active) return { user: null, error: 'No active session.' };
+    const displayName = patch.displayName.trim();
+    if (!displayName) return { user: null, error: 'Please enter a display name.' };
+    if (displayName.length > 60) {
+      return { user: null, error: 'Display name must be 60 characters or fewer.' };
+    }
+
+    const s = loadState();
+    const target = s.users.find((u) => u.id === active.id);
+    if (!target) return { user: null, error: 'Account not found.' };
+    target.displayName = displayName;
+    saveState(s);
+
+    const profile = toProfile(target);
+    emitAuth('USER_UPDATED', profile);
+    return { user: profile, error: null };
+  },
+
   async fetchLists(userId: string): Promise<TodoList[]> {
     const s = loadState();
     const result: TodoList[] = [];

@@ -39,7 +39,10 @@ export function getPasswordStrength(password: string): {
 /**
  * Normalizes Supabase Auth & network errors into crisp, user-friendly messages.
  */
-export function normalizeAuthError(error: unknown, context: 'login' | 'signup' | 'reset' = 'login'): string {
+export function normalizeAuthError(
+  error: unknown,
+  context: 'login' | 'signup' | 'reset' | 'profile' = 'login',
+): string {
   const raw =
     typeof error === 'string'
       ? error
@@ -90,5 +93,6 @@ export function normalizeAuthError(error: unknown, context: 'login' | 'signup' |
 
   if (context === 'signup') return 'Could not create your account. Please try again.';
   if (context === 'reset') return 'Could not send reset link. Please try again.';
+  if (context === 'profile') return 'Could not save your profile. Please try again.';
   return 'Could not sign in. Please check your email and password.';
 }

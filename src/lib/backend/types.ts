@@ -31,6 +31,7 @@ export interface BackendAdapter {
   resetPasswordForEmail(email: string, redirectTo: string): Promise<{ error: string | null }>;
   updatePassword(password: string): Promise<{ error: string | null }>;
   signInWithOAuth(provider: 'google' | 'github', redirectTo: string): Promise<{ error: string | null }>;
+  updateProfile(patch: { displayName: string }): Promise<AuthResult>;
 
   // Lists
   fetchLists(userId: string): Promise<TodoList[]>;

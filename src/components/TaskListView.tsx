@@ -18,7 +18,7 @@ import {
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { TaskRow } from './TaskRow';
 import { EmptyListState } from './EmptyListState';
-import type { FilterMode, Priority, TodoItem } from '../types/domain';
+import type { FilterMode, TodoItem, UpdateItemPatch } from '../types/domain';
 
 export function TaskListView({
   openItems,
@@ -32,6 +32,7 @@ export function TaskListView({
   onDelete,
   onReorderOpen,
   onResetFilters,
+  onOpenDetail,
 }: {
   openItems: TodoItem[];
   doneItems: TodoItem[];
@@ -40,10 +41,11 @@ export function TaskListView({
   canEdit: boolean;
   dragEnabled: boolean;
   onToggleDone: (item: TodoItem) => void;
-  onUpdate: (itemId: string, patch: { title?: string; dueDate?: string | null; priority?: Priority }) => void;
+  onUpdate: (itemId: string, patch: UpdateItemPatch) => void;
   onDelete: (itemId: string) => void;
   onReorderOpen: (orderedIds: string[]) => void;
   onResetFilters: () => void;
+  onOpenDetail: (item: TodoItem) => void;
 }) {
   const [completedOpen, setCompletedOpen] = useState(true);
 
@@ -102,6 +104,7 @@ export function TaskListView({
                       onToggleDone={onToggleDone}
                       onUpdate={onUpdate}
                       onDelete={onDelete}
+                      onOpenDetail={onOpenDetail}
                     />
                   ))}
                 </div>
@@ -141,6 +144,7 @@ export function TaskListView({
                   onToggleDone={onToggleDone}
                   onUpdate={onUpdate}
                   onDelete={onDelete}
+                  onOpenDetail={onOpenDetail}
                 />
               ))}
             </div>

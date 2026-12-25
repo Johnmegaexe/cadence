@@ -17,11 +17,12 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertCircle, ArrowUpDown, GripVertical, Trash2 } from 'lucide-react';
+import { AlertCircle, ArrowUpDown, GripVertical, NotebookPen, Pencil, Trash2 } from 'lucide-react';
 import { DatePickerPopover } from './DatePickerPopover';
+import { PriorityMenu } from './PriorityMenu';
 import { EmptyListState } from './EmptyListState';
 import { isOverdue } from '../lib/dateUtils';
-import { PRIORITY_META, type Priority, type SortMode, type TodoItem } from '../types/domain';
+import type { SortMode, TodoItem, UpdateItemPatch } from '../types/domain';
 
 function SortableTableRow({
   item,
@@ -30,13 +31,15 @@ function SortableTableRow({
   onToggleDone,
   onUpdate,
   onDelete,
+  onOpenDetail,
 }: {
   item: TodoItem;
   canEdit: boolean;
   dragEnabled: boolean;
   onToggleDone: (item: TodoItem) => void;
-  onUpdate: (itemId: string, patch: { title?: string; dueDate?: string | null; priority?: Priority }) => void;
+  onUpdate: (itemId: string, patch: UpdateItemPatch) => void;
   onDelete: (itemId: string) => void;
+  onOpenDetail: (item: TodoItem) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
@@ -138,34 +141,49 @@ function SortableTableRow({
             className="w-full rounded-lg border border-indigo-400 bg-white px-2 py-1 text-sm outline-none dark:bg-slate-800 dark:text-white"
           />
         ) : (
-          <button
-            type="button"
-            disabled={!canEdit}
-            onClick={() => canEdit && setEditing(true)}
-            className={`text-left text-sm font-medium ${
-              item.isDone
-                ? 'text-slate-400 line-through dark:text-slate-500'
-                : 'text-slate-800 dark:text-slate-100'
-            }`}
-          >
-            {item.title}
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onOpenDetail(item)}
+              title="Open task details"
+              className={`min-w-0 flex-1 text-left text-sm font-medium transition ${
+                item.isDone
+                  ? 'text-slate-400 line-through dark:text-slate-500'
+                  : 'text-slate-800 hover:text-indigo-700 dark:text-slate-100 dark:hover:text-indigo-300'
+              }`}
+            >
+              {item.title}
+            </button>
+
+            {item.notes?.trim() && (
+              <NotebookPen
+                className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"
+                aria-label="Has notes"
+              />
+            )}
+
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                aria-label={`Rename "${item.title}"`}
+                title="Rename task"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 opacity-0 transition hover:bg-indigo-50 hover:text-indigo-600 focus-visible:opacity-100 group-hover:opacity-100 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         )}
       </td>
 
       <td className="w-32 px-3 py-3">
-        <select
+        <PriorityMenu
           value={item.priority}
           disabled={!canEdit}
-          aria-label={`Priority for "${item.title}"`}
-          onChange={(e) => onUpdate(item.id, { priority: e.target.value as Priority })}
-          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold outline-none transition disabled:cursor-default ${PRIORITY_META[item.priority].badgeClass}`}
-        >
-          <option value="none">None</option>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </select>
+          align="left"
+          onChange={(priority) => onUpdate(item.id, { priority })}
+        />
       </td>
 
       <td className="w-40 px-3 py-3">
@@ -209,6 +227,7 @@ export function TaskTableView({
   onDelete,
   onReorder,
   onResetFilters,
+  onOpenDetail,
 }: {
   items: TodoItem[];
   totalInList: number;
@@ -217,10 +236,11 @@ export function TaskTableView({
   sortMode: SortMode;
   onSortChange: (mode: SortMode) => void;
   onToggleDone: (item: TodoItem) => void;
-  onUpdate: (itemId: string, patch: { title?: string; dueDate?: string | null; priority?: Priority }) => void;
+  onUpdate: (itemId: string, patch: UpdateItemPatch) => void;
   onDelete: (itemId: string) => void;
   onReorder: (orderedIds: string[]) => void;
   onResetFilters: () => void;
+  onOpenDetail: (item: TodoItem) => void;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -298,6 +318,7 @@ export function TaskTableView({
                     onToggleDone={onToggleDone}
                     onUpdate={onUpdate}
                     onDelete={onDelete}
+                    onOpenDetail={onOpenDetail}
                   />
                 ))}
               </tbody>

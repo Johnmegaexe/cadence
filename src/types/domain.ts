@@ -79,6 +79,29 @@ export const LIST_COLORS = [
   '#64748B', // Slate
 ] as const;
 
+/** High → None, the order priority menus render in. */
+export const PRIORITY_ORDER: Priority[] = ['high', 'medium', 'low', 'none'];
+
+/** Avatar gradients a user can pick in Profile settings. */
+export const AVATAR_ACCENTS = [
+  { id: 'indigo', label: 'Indigo', className: 'from-indigo-500 to-sky-500' },
+  { id: 'violet', label: 'Violet', className: 'from-violet-500 to-fuchsia-500' },
+  { id: 'emerald', label: 'Emerald', className: 'from-emerald-500 to-teal-500' },
+  { id: 'amber', label: 'Amber', className: 'from-amber-500 to-orange-500' },
+  { id: 'rose', label: 'Rose', className: 'from-rose-500 to-pink-500' },
+  { id: 'graphite', label: 'Graphite', className: 'from-slate-600 to-slate-900' },
+] as const;
+
+export type AvatarAccentId = (typeof AVATAR_ACCENTS)[number]['id'];
+
+export const DEFAULT_AVATAR_ACCENT: AvatarAccentId = 'indigo';
+
+export function getAvatarAccentClass(id: AvatarAccentId): string {
+  return (
+    AVATAR_ACCENTS.find((accent) => accent.id === id) ?? AVATAR_ACCENTS[0]
+  ).className;
+}
+
 export const PRIORITY_META: Record<
   Priority,
   { label: string; rank: number; badgeClass: string; dotClass: string }

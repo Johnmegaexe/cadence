@@ -15,12 +15,16 @@ import { CommandPalette } from '../components/CommandPalette';
 import { PwaInstallModal } from '../components/PwaInstallModal';
 import { ShortcutsModal } from '../components/ShortcutsModal';
 import { MobileQuickAddDock } from '../components/MobileQuickAddDock';
+import { TaskDetailModal } from '../components/TaskDetailModal';
+import { ProfileSettingsModal } from '../components/ProfileSettingsModal';
+import { UserAvatar } from '../components/UserAvatar';
 import { CadenceLogo } from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { useWorkspace } from '../hooks/useWorkspace';
 import { usePwaInstall } from '../hooks/usePwaInstall';
+import { useAvatarAccent } from '../hooks/useAvatarAccent';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import {
   PRIORITY_META,
@@ -34,7 +38,7 @@ import {
 
 export function WorkspacePage() {
   const { user, signOut } = useAuth();
-  const { resolvedTheme, toggleTheme } = useTheme();
+  const { mode: themeMode, resolvedTheme, setMode: setThemeMode, toggleTheme } = useTheme();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -81,6 +85,9 @@ export function WorkspacePage() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [installModalOpen, setInstallModalOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [detailItemId, setDetailItemId] = useState<string | null>(null);
+  const [avatarAccent, setAvatarAccent] = useAvatarAccent();
 
   const quickAddRef = useRef<HTMLInputElement | null>(null);
   const pendingListIdRef = useRef<string | null>(null);
@@ -157,6 +164,8 @@ export function WorkspacePage() {
       setListToShare(null);
       setListToDelete(null);
       setMobileMenuOpen(false);
+      setDetailItemId(null);
+      setProfileOpen(false);
     },
   });
 
@@ -205,6 +214,28 @@ export function WorkspacePage() {
 
   const canEdit = activeList ? activeList.shareRole !== 'viewer' : false;
   const dragEnabled = sortMode === 'manual' && !search.trim() && canEdit;
+
+  // Resolve the open task from live state so the modal reflects edits instantly
+  const detailItem = detailItemId ? (items.find((i) => i.id === detailItemId) ?? null) : null;
+  const detailList = detailItem ? (lists.find((l) => l.id === detailItem.listId) ?? null) : null;
+  const detailCanEdit = detailList ? detailList.shareRole !== 'viewer' : false;
+
+  // Close the detail modal if its task vanishes (deleted here or by a collaborator)
+  useEffect(() => {
+    if (detailItemId && !loading && !items.some((i) => i.id === detailItemId)) {
+      setDetailItemId(null);
+    }
+  }, [detailItemId, items, loading]);
+
+  const workspaceStats = useMemo(() => {
+    let open = 0;
+    let done = 0;
+    for (const counts of listCounts.values()) {
+      open += counts.open;
+      done += counts.done;
+    }
+    return { lists: lists.length, open, done };
+  }, [listCounts, lists.length]);
 
   const handleCreateList = async (name: string, color: string) => {
     const created = await createList(name, color);
@@ -283,6 +314,8 @@ export function WorkspacePage() {
         resolvedTheme={resolvedTheme}
         onToggleTheme={toggleTheme}
         onSignOut={handleSignOut}
+        onOpenProfile={() => setProfileOpen(true)}
+        avatarAccent={avatarAccent}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
@@ -318,6 +351,14 @@ export function WorkspacePage() {
               className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/10"
             >
               {resolvedTheme === 'dark' ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              aria-label="Open profile settings"
+              className="ml-0.5 rounded-full transition active:scale-90"
+            >
+              <UserAvatar user={user} accent={avatarAccent} size="sm" />
             </button>
           </div>
         </header>
@@ -400,6 +441,7 @@ export function WorkspacePage() {
                     onUpdate={(id, patch) => void updateItem(id, patch)}
                     onDelete={(id) => void deleteItem(id)}
                     onReorderOpen={(ids) => void reorderItems(activeList.id, ids)}
+                    onOpenDetail={(item) => setDetailItemId(item.id)}
                     onResetFilters={() => {
                       setFilter('all');
                       setSearch('');
@@ -419,6 +461,7 @@ export function WorkspacePage() {
                     onReorder={(ids) => {
                       if (filter === 'all') void reorderItems(activeList.id, ids);
                     }}
+                    onOpenDetail={(item) => setDetailItemId(item.id)}
                     onResetFilters={() => {
                       setFilter('all');
                       setSearch('');
@@ -435,6 +478,31 @@ export function WorkspacePage() {
       {activeList && <MobileQuickAddDock onAdd={handleAddItem} disabled={!canEdit} />}
 
       {/* Modals & Signature Overlays */}
+      <TaskDetailModal
+        item={detailItem}
+        list={detailList}
+        canEdit={detailCanEdit}
+        onUpdate={(id, patch) => void updateItem(id, patch)}
+        onDelete={(id) => void deleteItem(id)}
+        onClose={() => setDetailItemId(null)}
+      />
+
+      <ProfileSettingsModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        user={user}
+        stats={workspaceStats}
+        accent={avatarAccent}
+        onAccentChange={setAvatarAccent}
+        themeMode={themeMode}
+        onThemeModeChange={setThemeMode}
+        viewMode={viewMode}
+        onViewModeChange={handleSetViewMode}
+        showInstallButton={!pwa.isInstalled}
+        onInstallClick={() => void handleInstallClick()}
+        onSignOut={() => void handleSignOut()}
+      />
+
       <ConfirmDialog
         open={Boolean(listToDelete)}
         title={`Delete "${listToDelete?.name ?? ''}"?`}

@@ -24,6 +24,57 @@ export function getNextWeekIso(now: Date = new Date()): string {
   return toLocalIsoDate(d);
 }
 
+/** Upcoming Saturday (today if it already is Saturday). */
+export function getWeekendIso(now: Date = new Date()): string {
+  const daysUntilSaturday = (6 - now.getDay() + 7) % 7;
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysUntilSaturday);
+  return toLocalIsoDate(d);
+}
+
+/**
+ * Six Sunday-first weeks covering `month`, padded with adjacent-month days so
+ * the calendar grid never reflows between months.
+ */
+export function getMonthMatrix(year: number, month: number): Date[][] {
+  const firstOfMonth = new Date(year, month, 1);
+  const start = new Date(year, month, 1 - firstOfMonth.getDay());
+  const weeks: Date[][] = [];
+  for (let week = 0; week < 6; week += 1) {
+    const days: Date[] = [];
+    for (let day = 0; day < 7; day += 1) {
+      days.push(new Date(start.getFullYear(), start.getMonth(), start.getDate() + week * 7 + day));
+    }
+    weeks.push(days);
+  }
+  return weeks;
+}
+
+export function formatLongDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const parsed = parseLocalIsoDate(iso);
+  if (!parsed) return null;
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: 'short',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(parsed);
+}
+
+/** Human timestamp for created / updated / completed metadata. */
+export function formatTimestamp(value: string | null): string | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(parsed);
+}
+
 export function parseLocalIsoDate(iso: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match) return null;

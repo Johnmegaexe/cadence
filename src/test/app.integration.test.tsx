@@ -134,5 +134,80 @@ describe('Cadence integration flows', () => {
     // Sign out redirects back to login
     await user.click(screen.getByRole('button', { name: /sign out/i }));
     expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
-  }, 20000);
+  }, 30000);
+
+  it('opens a task detail modal from the task name, with inline rename kept separate', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.type(await screen.findByLabelText(/^email$/i), 'judge@cadence.app');
+    await user.type(screen.getByLabelText(/^password$/i), 'CadenceJudge2026!');
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    const taskTitle = 'Verify Supabase RLS isolation across two user accounts';
+    await user.click(await screen.findByRole('button', { name: taskTitle }));
+
+    const dialog = await screen.findByRole('dialog', { name: new RegExp(`task details: ${taskTitle}`, 'i') });
+
+    // Notes persist on blur
+    const notes = within(dialog).getByLabelText(/task notes/i);
+    await user.type(notes, 'Test with two browser profiles');
+    await user.tab();
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText(/task notes/i)).toHaveValue(
+        'Test with two browser profiles',
+      );
+    });
+
+    // Priority dropdown sets a value directly instead of cycling
+    await user.click(within(dialog).getByRole('button', { name: /priority:/i }));
+    await user.click(await screen.findByRole('button', { name: /^high$/i }));
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: /priority: high/i })).toBeInTheDocument();
+    });
+
+    // Completing from the modal flips the task state
+    await user.click(within(dialog).getByRole('button', { name: /mark complete/i }));
+    expect(await within(dialog).findByRole('button', { name: /reopen task/i })).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /close task details/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: /task details/i })).not.toBeInTheDocument();
+    });
+
+    // The pen icon renames in place — it must not open the modal
+    await user.click(screen.getByRole('button', { name: `Rename "${taskTitle}"` }));
+    const inlineInput = await screen.findByLabelText(/edit task title/i);
+    expect(screen.queryByRole('dialog', { name: /task details/i })).not.toBeInTheDocument();
+
+    await user.clear(inlineInput);
+    await user.type(inlineInput, 'Verify RLS isolation{Enter}');
+    expect(await screen.findByRole('button', { name: 'Verify RLS isolation' })).toBeInTheDocument();
+  }, 30000);
+
+  it('renames the signed-in user from profile settings', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.type(await screen.findByLabelText(/^email$/i), 'judge@cadence.app');
+    await user.type(screen.getByLabelText(/^password$/i), 'CadenceJudge2026!');
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    await user.click((await screen.findAllByRole('button', { name: /open profile settings/i }))[0]);
+
+    const dialog = await screen.findByRole('dialog', { name: /profile settings/i });
+    const nameInput = within(dialog).getByLabelText(/display name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Ada Lovelace');
+    await user.click(within(dialog).getByRole('button', { name: /^save$/i }));
+
+    await waitFor(() => {
+      expect(within(dialog).getAllByText('Ada Lovelace').length).toBeGreaterThan(0);
+    });
+
+    await user.click(within(dialog).getByRole('button', { name: /close profile settings/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
+    });
+  }, 30000);
 });
