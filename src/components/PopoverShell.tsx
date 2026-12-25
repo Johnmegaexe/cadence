@@ -1,7 +1,7 @@
 import React, { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useIsMobileViewport } from '../hooks/useMediaQuery';
-import { SHEET_ATTR, useScrollLock } from '../hooks/useDismiss';
+import { SHEET_ATTR, useScrollLock, useSheetDrag } from '../hooks/useDismiss';
 
 const EDGE_GAP = 8;
 
@@ -11,8 +11,10 @@ const EDGE_GAP = 8;
  * Portalling matters: task rows clip their swipe backgrounds and the table
  * scrolls horizontally, so an in-flow `absolute` panel would be cut off.
  *
- * On phones it becomes a bottom sheet; on larger screens it is pinned to the
- * trigger with `position: fixed`, flipping above it when there isn't room below.
+ * On phones it becomes a bottom sheet — flickable, keyboard-aware and capped
+ * at a comfortable share of the viewport; on larger screens it is pinned to
+ * the trigger with `position: fixed`, flipping above it when there isn't room
+ * below.
  *
  * Must be rendered inside a wrapper that owns the open state and calls
  * `useDismiss` with that wrapper's ref — pass the same ref as `anchorRef`.
@@ -38,6 +40,8 @@ export function PopoverShell({
   const panelRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
 
+  const drag = useSheetDrag({ enabled: open && isMobile, onDismiss: onClose });
+
   useScrollLock(open && isMobile);
 
   const reposition = useCallback(() => {
@@ -61,7 +65,12 @@ export function PopoverShell({
     const flipUp =
       below + panelHeight > viewportHeight - EDGE_GAP &&
       anchorRect.top - panelHeight - EDGE_GAP > EDGE_GAP;
-    const top = flipUp ? anchorRect.top - panelHeight - EDGE_GAP : below;
+    const preferredTop = flipUp ? anchorRect.top - panelHeight - EDGE_GAP : below;
+    // Short windows: neither side fits, so clamp instead of hanging off-screen.
+    const top = Math.min(
+      Math.max(EDGE_GAP, preferredTop),
+      Math.max(EDGE_GAP, viewportHeight - panelHeight - EDGE_GAP),
+    );
 
     setPosition({ top, left });
   }, [anchorRef, align]);
@@ -87,9 +96,10 @@ export function PopoverShell({
     return createPortal(
       // z-97: above ModalShell (95) so dropdowns opened inside a modal stay on
       // top, but below toasts (100).
-      <div className="fixed inset-0 z-[97] flex items-end justify-center" role="presentation">
+      <div className="overlay-root z-[97]" role="presentation">
         <div
-          className="animate-fade-in absolute inset-0 bg-slate-950/40 backdrop-blur-[2px]"
+          className="animate-fade-in absolute inset-0 touch-none bg-slate-950/40 backdrop-blur-[2px]"
+          style={drag.backdropStyle}
           onClick={onClose}
           aria-hidden="true"
         />
@@ -97,15 +107,26 @@ export function PopoverShell({
           {...{ [SHEET_ATTR]: 'true' }}
           role="dialog"
           aria-label={title}
-          className="glass-card animate-sheet-up soft-scroll relative max-h-[80dvh] w-full overflow-y-auto overscroll-contain rounded-t-[28px] border border-white/70 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-white/10"
+          style={drag.panelStyle}
+          className="glass-card animate-sheet-up sheet-h-compact relative flex w-full flex-col overflow-hidden rounded-t-[28px] border border-white/70 shadow-2xl dark:border-white/10"
         >
-          <div className="flex justify-center pb-2 pt-3" aria-hidden="true">
-            <span className="h-1.5 w-11 rounded-full bg-slate-300 dark:bg-white/20" />
+          <div
+            className="flex shrink-0 cursor-grab touch-none select-none justify-center pb-1.5 pt-3 active:cursor-grabbing"
+            {...drag.handleProps}
+            aria-hidden="true"
+          >
+            <span
+              className={`h-1.5 rounded-full transition-all duration-200 motion-reduce:transition-none ${
+                drag.dragging
+                  ? 'w-14 bg-slate-400 dark:bg-white/40'
+                  : 'w-11 bg-slate-300 dark:bg-white/20'
+              }`}
+            />
           </div>
-          <div className="px-4 pb-1">
-            <p className="px-1 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              {title}
-            </p>
+          <p className="shrink-0 px-5 pb-2 pt-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            {title}
+          </p>
+          <div className="soft-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {children}
           </div>
         </div>
@@ -125,7 +146,7 @@ export function PopoverShell({
         left: position?.left ?? 0,
         visibility: position ? 'visible' : 'hidden',
       }}
-      className={`animate-float-in fixed z-[97] rounded-2xl border border-slate-200/80 bg-white/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/95 ${width}`}
+      className={`animate-float-in soft-scroll fixed z-[97] max-h-[32rem] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/80 bg-white/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/95 ${width}`}
     >
       {children}
     </div>,
@@ -154,7 +175,7 @@ export function PopoverItem({
       type="button"
       onClick={onClick}
       aria-current={active || undefined}
-      className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition active:scale-[0.99] sm:py-2 sm:text-xs ${
+      className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] font-medium transition active:scale-[0.99] sm:min-h-0 sm:py-2 sm:text-xs ${
         tone === 'danger'
           ? 'text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15'
           : active

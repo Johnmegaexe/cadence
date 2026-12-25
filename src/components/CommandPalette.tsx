@@ -9,6 +9,8 @@ import {
   Table2,
   X,
 } from 'lucide-react';
+import { useIsMobileViewport } from '../hooks/useMediaQuery';
+import { useScrollLock } from '../hooks/useDismiss';
 import type { TodoList, ViewMode } from '../types/domain';
 
 interface PaletteAction {
@@ -20,6 +22,23 @@ interface PaletteAction {
   onSelect: () => void;
 }
 
+/**
+ * The full sentence is the right affordance on a wide input; on a phone it is
+ * clipped mid-word, so the narrow layout gets its own shorter prompt.
+ */
+const PLACEHOLDER_WIDE = 'Jump to a list, switch view, or run an action…';
+const PLACEHOLDER_NARROW = 'Search lists and actions…';
+
+/**
+ * Spotlight-style launcher.
+ *
+ * - Phones: a sheet pinned to the top edge of the screen. It grows with its
+ *   results and stops at the top of the on-screen keyboard (the layer carries
+ *   `kb-pad`, so the panel simply shrinks and the result list scrolls), which
+ *   keeps the query field and the first matches visible while typing.
+ * - Tablets & up: the centered floating card, unchanged, with arrow-key
+ *   navigation.
+ */
 export function CommandPalette({
   open,
   lists,
@@ -48,6 +67,10 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const isMobile = useIsMobileViewport();
+
+  useScrollLock(open);
 
   useEffect(() => {
     if (open) {
@@ -63,7 +86,7 @@ export function CommandPalette({
         id: 'new-list',
         group: 'Actions',
         label: 'Create new list',
-        icon: <Plus className="h-4 w-4" />,
+        icon: <Plus className="h-4.5 w-4.5 sm:h-4 sm:w-4" />,
         onSelect: () => {
           onClose();
           onCreateList();
@@ -74,7 +97,7 @@ export function CommandPalette({
         group: 'Actions',
         label: 'Enter Zen Focus Mode',
         hint: 'F',
-        icon: <Sparkles className="h-4 w-4" />,
+        icon: <Sparkles className="h-4.5 w-4.5 sm:h-4 sm:w-4" />,
         onSelect: () => {
           onClose();
           onEnterFocus();
@@ -84,7 +107,12 @@ export function CommandPalette({
         id: 'view-toggle',
         group: 'View',
         label: viewMode === 'list' ? 'Switch to Table view' : 'Switch to List view',
-        icon: viewMode === 'list' ? <Table2 className="h-4 w-4" /> : <LayoutList className="h-4 w-4" />,
+        icon:
+          viewMode === 'list' ? (
+            <Table2 className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
+          ) : (
+            <LayoutList className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
+          ),
         onSelect: () => {
           onSetViewMode(viewMode === 'list' ? 'table' : 'list');
           onClose();
@@ -94,7 +122,12 @@ export function CommandPalette({
         id: 'theme-toggle',
         group: 'View',
         label: resolvedTheme === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode',
-        icon: resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />,
+        icon:
+          resolvedTheme === 'dark' ? (
+            <Sun className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
+          ) : (
+            <Moon className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
+          ),
         onSelect: () => {
           onToggleTheme();
           onClose();
@@ -111,7 +144,7 @@ export function CommandPalette({
         hint: `${c} open`,
         icon: (
           <span
-            className="h-2.5 w-2.5 rounded-full"
+            className="h-3 w-3 rounded-full sm:h-2.5 sm:w-2.5"
             style={{ backgroundColor: l.color }}
           />
         ),
@@ -143,6 +176,15 @@ export function CommandPalette({
     onSelectList,
   ]);
 
+  // Arrowing past the fold must bring the row with it — the result list is a
+  // scroll container on every viewport.
+  useEffect(() => {
+    if (!open) return;
+    const row = listRef.current?.querySelector<HTMLElement>(`[data-row-index="${activeIdx}"]`);
+    // `scrollIntoView` is not implemented in jsdom.
+    row?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, activeIdx]);
+
   if (!open) return null;
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -162,19 +204,20 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-[92] flex items-start justify-center bg-slate-950/40 px-4 pt-[12vh] backdrop-blur-sm"
+      className="kb-pad fixed inset-0 z-[92] flex flex-col items-center bg-slate-950/40 backdrop-blur-sm sm:px-4 sm:pt-[12dvh]"
       role="dialog"
       aria-modal="true"
       aria-label="Command palette"
       onClick={onClose}
     >
       <div
-        className="glass-card animate-float-in w-full max-w-lg overflow-hidden rounded-3xl border border-white/70 shadow-2xl dark:border-white/10"
+        className="glass-card animate-float-in flex w-full min-h-0 flex-col overflow-hidden rounded-b-[28px] border border-white/70 shadow-2xl sm:max-w-lg sm:rounded-3xl dark:border-white/10"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
-        <div className="flex items-center gap-3 border-b border-slate-200/70 px-4 py-3.5 dark:border-white/10">
-          <Search className="h-4.5 w-4.5 shrink-0 text-slate-400" />
+        {/* Query row — `pt-safe` clears the notch when the sheet is flush with the top edge */}
+        <div className="pt-safe flex shrink-0 items-center gap-2.5 border-b border-slate-200/70 px-3 pb-2 sm:gap-3 sm:px-4 sm:pb-3.5 sm:pt-3.5 dark:border-white/10">
+          <Search className="h-5 w-5 shrink-0 text-slate-400 sm:h-4.5 sm:w-4.5" />
           <input
             ref={inputRef}
             type="text"
@@ -183,22 +226,31 @@ export function CommandPalette({
               setQuery(e.target.value);
               setActiveIdx(0);
             }}
-            placeholder="Jump to a list, switch view, or run an action…"
-            className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+            placeholder={isMobile ? PLACEHOLDER_NARROW : PLACEHOLDER_WIDE}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="go"
+            className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-400 sm:py-0 sm:text-sm dark:text-white"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close command palette"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
+            className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 active:scale-95 sm:mr-0 sm:h-6 sm:w-6 sm:rounded-lg sm:active:scale-100 dark:hover:bg-white/10 dark:hover:text-slate-200"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5 sm:h-4 sm:w-4" />
           </button>
         </div>
 
-        <ul className="soft-scroll max-h-80 overflow-y-auto p-2" role="listbox">
+        <ul
+          ref={listRef}
+          className="soft-scroll pb-safe min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-2 sm:max-h-80 sm:pb-2"
+          role="listbox"
+        >
           {actions.length === 0 ? (
-            <li className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <li className="px-4 py-10 text-center text-sm text-slate-500 sm:py-8 dark:text-slate-400">
               No matching commands found.
             </li>
           ) : (
@@ -206,26 +258,30 @@ export function CommandPalette({
               <li key={action.id} role="option" aria-selected={idx === activeIdx}>
                 <button
                   type="button"
+                  data-row-index={idx}
                   onMouseEnter={() => setActiveIdx(idx)}
                   onClick={action.onSelect}
-                  className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm transition ${
+                  className={`flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm transition active:scale-[0.99] sm:min-h-0 sm:px-3.5 sm:py-2.5 sm:active:scale-100 ${
                     idx === activeIdx
                       ? 'bg-indigo-500/12 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200'
                       : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5'
                   }`}
                 >
-                  <span className="flex items-center gap-3">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 dark:bg-white/10">
-                      {action.icon}
-                    </span>
-                    <span className="font-medium">{action.label}</span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 sm:h-6 sm:w-6 sm:rounded-lg dark:bg-white/10">
+                    {action.icon}
                   </span>
-                  <span className="flex items-center gap-2">
-                    {action.hint && (
-                      <span className="tabular-nums text-xs text-slate-400">{action.hint}</span>
-                    )}
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                      {action.group}
+                  {/* Stacks label over metadata on a phone, single row from `sm` */}
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                    <span className="truncate text-[15px] font-medium sm:text-sm">
+                      {action.label}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      {action.hint && (
+                        <span className="tabular-nums text-xs text-slate-400">{action.hint}</span>
+                      )}
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                        {action.group}
+                      </span>
                     </span>
                   </span>
                 </button>

@@ -60,7 +60,7 @@ export function LoginPage() {
           New to Cadence?{' '}
           <Link
             to="/signup"
-            className="font-semibold text-indigo-600 transition hover:text-indigo-500 dark:text-indigo-400"
+            className="inline-flex min-h-11 items-center rounded-lg px-1.5 font-semibold text-indigo-600 transition hover:text-indigo-500 active:scale-[0.98] motion-reduce:active:scale-100 sm:min-h-0 sm:px-0 dark:text-indigo-400"
           >
             Create an account
           </Link>
@@ -74,14 +74,14 @@ export function LoginPage() {
             className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
+            <span className="break-anywhere min-w-0">{error}</span>
           </div>
         )}
 
         <div>
           <label
             htmlFor="login-email"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+            className="mb-2 block text-[13px] font-semibold uppercase tracking-wide text-slate-600 sm:mb-1.5 sm:text-xs dark:text-slate-300"
           >
             Email
           </label>
@@ -89,24 +89,32 @@ export function LoginPage() {
             id="login-email"
             type="email"
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-500"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-base text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 sm:py-2.5 sm:text-sm dark:border-white/10 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-500"
           />
         </div>
 
         <div>
-          <div className="mb-1.5 flex items-center justify-between">
+          {/*
+            The row is 44px tall on phones purely so "Forgot password?" is a
+            legal tap target; it collapses back to a bare label row at `sm`.
+          */}
+          <div className="mb-2 flex min-h-11 items-center justify-between gap-3 sm:mb-1.5 sm:min-h-0 sm:gap-0">
             <label
               htmlFor="login-password"
-              className="block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+              className="block text-[13px] font-semibold uppercase tracking-wide text-slate-600 sm:text-xs dark:text-slate-300"
             >
               Password
             </label>
             <Link
               to="/forgot-password"
-              className="text-xs font-medium text-indigo-600 transition hover:text-indigo-500 dark:text-indigo-400"
+              className="-mr-1 inline-flex min-h-11 shrink-0 items-center rounded-lg px-1 text-[13px] font-medium text-indigo-600 transition hover:text-indigo-500 sm:mr-0 sm:min-h-0 sm:px-0 sm:text-xs dark:text-indigo-400"
             >
               Forgot password?
             </Link>
@@ -116,18 +124,22 @@ export function LoginPage() {
               id="login-password"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-10 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-500"
+              className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-3.5 pr-14 text-base text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 sm:py-2.5 sm:pr-10 sm:text-sm dark:border-white/10 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-500"
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:text-slate-700 dark:hover:text-slate-200"
+              className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-400 transition hover:text-slate-700 active:scale-95 motion-reduce:active:scale-100 sm:h-8 sm:w-8 sm:rounded-lg dark:hover:text-slate-200"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {showPassword ? <EyeOff className="h-5 w-5 sm:h-4 sm:w-4" /> : <Eye className="h-5 w-5 sm:h-4 sm:w-4" />}
             </button>
           </div>
         </div>
@@ -135,7 +147,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="group flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-slate-900/15 transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-60 dark:bg-indigo-500 dark:shadow-indigo-500/25 dark:hover:bg-indigo-400"
+          className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3.5 text-[15px]/5 font-semibold text-white shadow-md shadow-slate-900/15 transition hover:bg-slate-800 active:scale-[0.98] disabled:opacity-60 motion-reduce:active:scale-100 sm:rounded-xl sm:py-2.5 sm:text-sm dark:bg-indigo-500 dark:shadow-indigo-500/25 dark:hover:bg-indigo-400"
         >
           {submitting ? (
             <>
@@ -151,8 +163,8 @@ export function LoginPage() {
         </button>
 
         {isDevMockEnabled && (
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-800 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-indigo-200">
-            <div className="flex items-center justify-between gap-2">
+          <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-2 text-[13px] text-indigo-800 sm:py-2.5 sm:text-xs dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-indigo-200">
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
               <span className="font-semibold">Demo account ready:</span>
               <button
                 type="button"
@@ -161,12 +173,14 @@ export function LoginPage() {
                   setPassword('CadenceJudge2026!');
                   setError(null);
                 }}
-                className="font-semibold underline underline-offset-2 hover:text-indigo-600 dark:hover:text-white"
+                className="-my-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-2 hover:text-indigo-600 sm:my-0 sm:min-h-0 dark:hover:text-white"
               >
                 Fill credentials
               </button>
             </div>
-            <div className="mt-0.5 opacity-80">judge@cadence.app · CadenceJudge2026!</div>
+            <div className="break-anywhere mt-0.5 opacity-80">
+              judge@cadence.app · CadenceJudge2026!
+            </div>
           </div>
         )}
 
@@ -181,14 +195,14 @@ export function LoginPage() {
               <button
                 type="button"
                 onClick={() => handleOAuth('google')}
-                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] motion-reduce:active:scale-100 sm:min-h-0 sm:text-xs dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 Google
               </button>
               <button
                 type="button"
                 onClick={() => handleOAuth('github')}
-                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98] motion-reduce:active:scale-100 sm:min-h-0 sm:text-xs dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 GitHub
               </button>

@@ -55,7 +55,10 @@ export function QuickAddBar({
       className="glass-card rounded-2xl border border-slate-200/80 p-2 shadow-sm transition focus-within:border-indigo-400 focus-within:ring-4 focus-within:ring-indigo-500/12 dark:border-white/10 dark:focus-within:border-indigo-400/60"
     >
       <div className="flex items-center gap-2.5 px-2">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300">
+        <div
+          aria-hidden="true"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300"
+        >
           <Plus className="h-4 w-4 stroke-[2.5]" />
         </div>
         <input
@@ -66,16 +69,29 @@ export function QuickAddBar({
           onChange={(e) => setText(e.target.value)}
           placeholder={disabled ? 'View-only list — cannot add items' : placeholder}
           aria-label="New task title"
-          className="min-w-0 flex-1 bg-transparent py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed dark:text-white dark:placeholder:text-slate-500"
+          autoComplete="off"
+          enterKeyHint="done"
+          /*
+           * This bar only renders from `md` up (the phone uses MobileQuickAddDock),
+           * so `md:text-sm` is its real size — `text-base` is the iOS no-zoom floor
+           * for any narrower context it might be reused in.
+           */
+          className="min-w-0 flex-1 bg-transparent py-2 text-base text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed md:text-sm dark:text-white dark:placeholder:text-slate-500"
         />
 
         <div className="hidden items-center gap-1.5 sm:flex">
+          {/*
+           * Tablets drive this bar with a thumb: `pointer-coarse` lifts both chips
+           * and the submit button to a 44px target without touching the mouse-driven
+           * desktop rendering.
+           */}
           <DatePickerPopover
             value={effectiveDueDate}
             onChange={(next) => setManualDueDate(next)}
             disabled={disabled}
             compact
             label="Date"
+            className="pointer-coarse:[&>button]:min-h-11 pointer-coarse:[&>button]:px-3"
           />
 
           <button
@@ -83,7 +99,7 @@ export function QuickAddBar({
             disabled={disabled}
             onClick={cyclePriority}
             aria-label={`Priority: ${PRIORITY_META[effectivePriority].label}. Click to cycle.`}
-            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold transition ${
+            className={`pointer-coarse:min-h-11 pointer-coarse:px-3 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold transition ${
               effectivePriority === 'none'
                 ? 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10'
                 : PRIORITY_META[effectivePriority].badgeClass
@@ -97,7 +113,7 @@ export function QuickAddBar({
         <button
           type="submit"
           disabled={disabled || submitting || !parsed.cleanTitle.trim()}
-          className="shrink-0 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+          className="pointer-coarse:min-h-11 pointer-coarse:px-4 shrink-0 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-indigo-500 dark:hover:bg-indigo-400"
         >
           Add
         </button>

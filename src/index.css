@@ -8,21 +8,161 @@
   --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* ============================================================
+   MOBILE FOUNDATION — custom utilities
+   Registered with `@utility` so they behave like real Tailwind
+   utilities: variants work (`sm:pb-safe`, `md:pb-safe-dock`, …)
+   and a later utility on the same property can override them.
+   ============================================================ */
+
+/* ---------- Safe areas (notch / home indicator / landscape ears) ---------- */
+
+@utility pt-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+@utility pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@utility pl-safe {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+}
+
+@utility pr-safe {
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
+@utility px-safe {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
+@utility py-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@utility p-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
+@utility mt-safe {
+  margin-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+@utility mb-safe {
+  margin-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/*
+ * Bottom clearance for a scroll container that sits behind the mobile
+ * quick-add dock, so the last task is never trapped under it (or under the
+ * home indicator). `--cadence-dock-h` steps down with the viewport — see
+ * @layer base below.
+ */
+@utility pb-safe-dock {
+  padding-bottom: calc(var(--cadence-dock-h, 7rem) + env(safe-area-inset-bottom));
+}
+
+/* ---------- On-screen keyboard (see src/hooks/useVisualViewport.ts) ---------- */
+
+/* Reserve the keyboard's height as bottom padding — for fixed overlay shells. */
+@utility kb-pad {
+  padding-bottom: var(--kb-inset, 0px);
+}
+
+/* Lift a `fixed bottom-0` element (a dock, a toolbar) above the keyboard. */
+@utility kb-bottom {
+  bottom: var(--kb-inset, 0px);
+}
+
+/* The *visual* viewport height — excludes the keyboard on iOS. */
+@utility h-vvh {
+  height: var(--vvh, 100dvh);
+}
+
+@utility max-h-vvh {
+  max-height: var(--vvh, 100dvh);
+}
+
+/* ---------- Misc mobile helpers ---------- */
+
+/* Horizontal chip/tab strips: scrollable, but without a visible scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Long emails, URLs and list names must never widen the 320px layout. */
+@utility break-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 @layer base {
+  /*
+   * Published on <html> by useVisualViewport(); declared here so every
+   * `var()` resolves on desktop, before the listener mounts, and in tests.
+   */
+  :root {
+    --kb-inset: 0px;
+    --vvh: 100dvh;
+    /*
+     * Bottom space a scroll container reserves via `.pb-safe-dock`.
+     * Below `md` the MobileQuickAddDock floats over the content; from `md` it
+     * is hidden, so the value decays into ordinary breathing room
+     * (3rem ≈ the old `md:pb-12`).
+     */
+    --cadence-dock-h: 7rem;
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --cadence-dock-h: 3rem;
+    }
+  }
+
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+    /* Stop iOS from inflating text when a phone is rotated to landscape */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* Native form controls, caret and scrollbars follow the app theme */
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  /* Kill the page-shell rubber band; scrollable regions opt back in */
+  html,
+  body {
+    overscroll-behavior-y: none;
   }
 
   body {
     overflow-x: hidden;
+    min-height: 100dvh;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    /* Removes the legacy 300ms double-tap delay; pinch-zoom still works */
+    touch-action: manipulation;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
+    /* A long list name must wrap, not push the layout wide at 320px */
+    overflow-wrap: break-word;
   }
 
   :focus-visible {
@@ -34,6 +174,66 @@
   [role="button"]:not([aria-disabled="true"]),
   a[href] {
     cursor: pointer;
+  }
+
+  /*
+   * On touch, dragging across a control should never flash a text selection
+   * or raise a long-press callout. Scoped to coarse pointers so selecting
+   * text with a mouse keeps working exactly as before.
+   */
+  @media (pointer: coarse) {
+    button,
+    [role="button"],
+    [role="tab"],
+    summary {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+  }
+
+  /*
+   * iOS Safari zooms the page whenever a focused form control renders below
+   * 16px. Base layer, so a component can still opt down at `sm:` and up.
+   * The rule for form controls is: `text-base sm:text-sm`, never a bare
+   * `text-sm` / `text-xs`.
+   */
+  @media (max-width: 639px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+}
+
+/*
+ * Safety net for the rule above. These selectors sit OUTSIDE every cascade
+ * layer, so they beat the utilities layer: a form control that was given a
+ * small text utility unconditionally still renders at 16px on a phone and
+ * cannot trigger zoom-on-focus. Deliberately large inputs (`text-lg`,
+ * `text-xl`) and breakpoint-scoped ones (`sm:text-sm`) are untouched.
+ */
+@media (max-width: 639px) {
+  input.text-xs,
+  input.text-sm,
+  input.text-\[11px\],
+  input.text-\[12px\],
+  input.text-\[13px\],
+  input.text-\[15px\],
+  textarea.text-xs,
+  textarea.text-sm,
+  textarea.text-\[11px\],
+  textarea.text-\[12px\],
+  textarea.text-\[13px\],
+  textarea.text-\[15px\],
+  select.text-xs,
+  select.text-sm,
+  select.text-\[11px\],
+  select.text-\[12px\],
+  select.text-\[13px\],
+  select.text-\[15px\] {
+    font-size: 16px;
   }
 }
 
@@ -88,22 +288,153 @@
 
 /* ---------- Refined Scrollbars ---------- */
 
-.soft-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.soft-scroll {
+  /* Momentum scrolling inside overlays on older iOS */
+  -webkit-overflow-scrolling: touch;
 }
 
-.soft-scroll::-webkit-scrollbar-track {
-  background: transparent;
+/*
+ * Only dress the scrollbar for mouse pointers. Styling ::-webkit-scrollbar on
+ * a touch device opts out of the platform's overlay scrollbar and leaves a
+ * permanent gutter — the opposite of native-feeling.
+ */
+@media (pointer: fine) {
+  .soft-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.25) transparent;
+  }
+
+  .soft-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .soft-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .soft-scroll::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.25);
+    border-radius: 9999px;
+  }
+
+  .soft-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.45);
+  }
 }
 
-.soft-scroll::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.25);
-  border-radius: 9999px;
+/* ---------- Touch ergonomics ---------- */
+
+/*
+ * Expands an element's HIT AREA to at least 44x44px without changing how big
+ * it looks. Apply to icon-only controls that must stay visually small.
+ * Caveats: the element must not clip overflow, and must not already use an
+ * `after:*` utility. Inert from `sm` up, where a mouse is precise.
+ */
+.touch-target {
+  position: relative;
 }
 
-.soft-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.45);
+.touch-target::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+@media (min-width: 640px) {
+  .touch-target::after {
+    content: none;
+  }
+}
+
+/*
+ * Press feedback with an iOS-like curve. Do NOT combine with `active:scale-*`
+ * — this unlayered rule wins.
+ */
+.tap-scale {
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.tap-scale:active {
+  transform: scale(0.96);
+}
+
+/* ---------- Overlay scaffolding (keyboard aware) ---------- */
+
+/*
+ * The full-screen layer an overlay lives in: bottom-anchored on phones (so
+ * modals read as bottom sheets), centered from `sm`, and always held clear of
+ * the on-screen keyboard. Add only a z-index utility alongside it
+ * (`z-[95]` modals, `z-[97]` dropdowns, `z-[100]` toasts).
+ */
+.overlay-root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: var(--kb-inset, 0px);
+}
+
+@media (min-width: 640px) {
+  .overlay-root {
+    align-items: center;
+    padding: 1rem;
+    padding-bottom: calc(1rem + var(--kb-inset, 0px));
+  }
+}
+
+/* ---------- Sheet / modal sizing (keyboard aware) ---------- */
+
+/* Auto-height sheet: grows with content, never past the free viewport. */
+.sheet-h-auto {
+  max-height: calc(92dvh - var(--kb-inset, 0px));
+}
+
+/* Full-height phone sheet; reverts to auto height on tablets and up. */
+.sheet-h-full {
+  height: calc(92dvh - var(--kb-inset, 0px));
+  max-height: calc(92dvh - var(--kb-inset, 0px));
+}
+
+/* Dropdown-sized sheet — leaves the page visible behind it. */
+.sheet-h-compact {
+  max-height: calc(78dvh - var(--kb-inset, 0px));
+}
+
+@media (min-width: 640px) {
+  .sheet-h-auto {
+    max-height: calc(88dvh - var(--kb-inset, 0px));
+  }
+
+  .sheet-h-full {
+    height: auto;
+    max-height: calc(88dvh - var(--kb-inset, 0px));
+  }
+
+  .sheet-h-compact {
+    max-height: calc(80dvh - var(--kb-inset, 0px));
+  }
+}
+
+/*
+ * When a sticky footer follows the scrollable body, the footer owns the
+ * home-indicator padding — the body would otherwise end in dead space.
+ */
+.sheet-body:has(+ .sheet-footer) {
+  padding-bottom: 1rem;
+}
+
+@media (min-width: 640px) {
+  .sheet-body:has(+ .sheet-footer) {
+    padding-bottom: 1.25rem;
+  }
 }
 
 /* ---------- Animations ---------- */
@@ -154,17 +485,24 @@
   animation: draw-check 260ms ease-out forwards;
 }
 
+/*
+ * NOTE — float-in / sheet-up / fade-in deliberately do NOT use
+ * `animation-fill-mode: forwards`. Their last keyframe already equals the
+ * element's resting state, and a forwards fill keeps overriding inline
+ * styles (CSS animations outrank the style attribute), which silently broke
+ * drag-to-dismiss and drag-linked backdrop fading.
+ */
 .animate-float-in {
-  animation: float-in 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: float-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Bottom sheet entrance — slightly over-damped spring for an iOS feel */
 .animate-sheet-up {
-  animation: sheet-up 320ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  animation: sheet-up 320ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .animate-fade-in {
-  animation: fade-in 200ms ease-out forwards;
+  animation: fade-in 200ms ease-out;
 }
 
 .animate-aurora {
@@ -183,16 +521,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Safe area bottom padding for iOS notch / home indicator */
-.pb-safe {
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-}
-
-.pt-safe {
-  padding-top: max(0.75rem, env(safe-area-inset-top));
-}
-
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .animate-check-pop,
   .animate-draw-check,
   .animate-float-in,
@@ -202,5 +535,13 @@
   .animate-aurora-slow,
   .animate-shimmer-ring {
     animation: none !important;
+  }
+
+  .tap-scale {
+    transition: none;
+  }
+
+  .tap-scale:active {
+    transform: none;
   }
 }

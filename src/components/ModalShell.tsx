@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useIsMobileViewport } from '../hooks/useMediaQuery';
-import { useScrollLock } from '../hooks/useDismiss';
+import { useScrollLock, useSheetDrag } from '../hooks/useDismiss';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -9,11 +9,16 @@ const FOCUSABLE =
 /**
  * Premium overlay primitive.
  *
- * - Phones: a bottom sheet that can be flicked down to dismiss, with a grabber
- *   and home-indicator safe-area padding.
+ * - Phones: a bottom sheet that can be flicked down to dismiss, with a
+ *   grabber, home-indicator safe-area padding, and a height that shrinks so
+ *   the on-screen keyboard never covers the content or a sticky footer.
  * - Tablets & up: a centered glass card.
  *
- * Handles portalling, backdrop dismiss, Escape, scroll lock and focus trapping.
+ * Handles portalling, backdrop dismiss, Escape, scroll lock and focus
+ * trapping.
+ *
+ * Compose it as `<ModalShell><ModalHeader/><ModalBody/><ModalFooter/></ModalShell>`
+ * — the header and footer stay put while only the body scrolls.
  */
 export function ModalShell({
   open,
@@ -22,6 +27,8 @@ export function ModalShell({
   children,
   maxWidth = 'sm:max-w-lg',
   initialFocusRef,
+  fullHeight = false,
+  footer,
 }: {
   open: boolean;
   onClose: () => void;
@@ -29,11 +36,19 @@ export function ModalShell({
   children: React.ReactNode;
   maxWidth?: string;
   initialFocusRef?: React.RefObject<HTMLElement | null>;
+  /** Phones only: pin the sheet to ~92dvh instead of hugging its content. */
+  fullHeight?: boolean;
+  /** Convenience for a pinned action bar; same as rendering `<ModalFooter>`. */
+  footer?: React.ReactNode;
 }) {
   const isMobile = useIsMobileViewport();
   const panelRef = useRef<HTMLDivElement>(null);
-  const [dragY, setDragY] = useState(0);
-  const dragStart = useRef<number | null>(null);
+  // Read inside the focus effect without making a rotation re-run it (which
+  // would bounce focus back to the trigger mid-session).
+  const isMobileRef = useRef(isMobile);
+  isMobileRef.current = isMobile;
+
+  const drag = useSheetDrag({ enabled: open && isMobile, onDismiss: onClose });
 
   useScrollLock(open);
 
@@ -47,8 +62,15 @@ export function ModalShell({
         initialFocusRef.current.focus();
         return;
       }
+      // On a phone, grabbing the first focusable would pop the keyboard open
+      // (or highlight the close button) the instant the sheet appears. Park
+      // focus on the panel instead — the trap below still works.
+      if (isMobileRef.current) {
+        panelRef.current?.focus({ preventScroll: true });
+        return;
+      }
       const first = panelRef.current?.querySelector<HTMLElement>(FOCUSABLE);
-      first?.focus();
+      first?.focus({ preventScroll: true });
     }, 40);
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -80,66 +102,48 @@ export function ModalShell({
     return () => {
       window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', onKeyDown);
-      previouslyFocused?.focus?.();
+      previouslyFocused?.focus?.({ preventScroll: true });
     };
   }, [open, onClose, initialFocusRef]);
-
-  useEffect(() => {
-    if (!open) setDragY(0);
-  }, [open]);
-
-  const onGrabberStart = useCallback((event: React.TouchEvent) => {
-    dragStart.current = event.touches[0].clientY;
-  }, []);
-
-  const onGrabberMove = useCallback((event: React.TouchEvent) => {
-    if (dragStart.current === null) return;
-    const delta = event.touches[0].clientY - dragStart.current;
-    setDragY(delta > 0 ? delta : delta / 6);
-  }, []);
-
-  const onGrabberEnd = useCallback(() => {
-    dragStart.current = null;
-    setDragY((current) => {
-      if (current > 110) onClose();
-      return 0;
-    });
-  }, [onClose]);
 
   if (!open || typeof document === 'undefined') return null;
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[95] flex items-end justify-center sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={ariaLabel}
-    >
+    <div className="overlay-root z-[95]" role="dialog" aria-modal="true" aria-label={ariaLabel}>
       <div
-        className="animate-fade-in absolute inset-0 bg-slate-950/45 backdrop-blur-sm"
+        className="animate-fade-in absolute inset-0 touch-none bg-slate-950/45 backdrop-blur-sm"
+        style={drag.backdropStyle}
         onClick={onClose}
         aria-hidden="true"
       />
 
       <div
         ref={panelRef}
-        style={dragY ? { transform: `translateY(${dragY}px)`, transition: 'none' } : undefined}
-        className={`glass-card animate-sheet-up sm:animate-float-in relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] border border-white/70 shadow-2xl sm:max-h-[88vh] sm:rounded-3xl dark:border-white/10 ${maxWidth}`}
+        tabIndex={-1}
+        style={drag.panelStyle}
+        className={`glass-card animate-sheet-up sm:animate-float-in relative flex w-full flex-col overflow-hidden rounded-t-[28px] border border-white/70 shadow-2xl outline-none sm:rounded-3xl dark:border-white/10 ${
+          fullHeight ? 'sheet-h-full' : 'sheet-h-auto'
+        } ${maxWidth}`}
       >
         {/* Grab handle — flick down to dismiss on touch devices */}
         {isMobile && (
           <div
-            className="flex shrink-0 cursor-grab touch-none justify-center pb-1 pt-3 active:cursor-grabbing"
-            onTouchStart={onGrabberStart}
-            onTouchMove={onGrabberMove}
-            onTouchEnd={onGrabberEnd}
+            className="flex shrink-0 cursor-grab touch-none select-none justify-center pb-1.5 pt-3 active:cursor-grabbing"
+            {...drag.handleProps}
             aria-hidden="true"
           >
-            <span className="h-1.5 w-11 rounded-full bg-slate-300 dark:bg-white/20" />
+            <span
+              className={`h-1.5 rounded-full transition-all duration-200 motion-reduce:transition-none ${
+                drag.dragging
+                  ? 'w-14 bg-slate-400 dark:bg-white/40'
+                  : 'w-11 bg-slate-300 dark:bg-white/20'
+              }`}
+            />
           </div>
         )}
 
         {children}
+        {footer ? <ModalFooter>{footer}</ModalFooter> : null}
       </div>
     </div>,
     document.body,
@@ -161,10 +165,10 @@ export function ModalHeader({
   closeLabel?: string;
 }) {
   return (
-    <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200/70 px-5 py-4 sm:px-6 dark:border-white/10">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/70 px-4 py-2 sm:items-start sm:gap-3 sm:px-6 sm:py-4 dark:border-white/10">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
         {icon}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           {eyebrow && (
             <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
               {eyebrow}
@@ -179,9 +183,9 @@ export function ModalHeader({
         type="button"
         onClick={onClose}
         aria-label={closeLabel}
-        className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 active:scale-95 dark:hover:bg-white/10 dark:hover:text-slate-200"
+        className="-mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 active:scale-95 sm:-mr-1 sm:h-9 sm:w-9 dark:hover:bg-white/10 dark:hover:text-slate-200"
       >
-        <svg viewBox="0 0 20 20" className="h-4.5 w-4.5" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 20 20" className="h-5 w-5 sm:h-4.5 sm:w-4.5" fill="none" aria-hidden="true">
           <path
             d="M5 5l10 10M15 5L5 15"
             stroke="currentColor"
@@ -197,7 +201,20 @@ export function ModalHeader({
 /** Scrollable modal body with safe-area aware bottom padding. */
 export function ModalBody({ children }: { children: React.ReactNode }) {
   return (
-    <div className="soft-scroll overscroll-contain flex-1 overflow-y-auto px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
+    <div className="sheet-body soft-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5 sm:pb-6">
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Action bar pinned below the scrolling body, above the home indicator.
+ * Render it as the LAST child of `ModalShell` (or pass it via the `footer`
+ * prop) — never inside `ModalBody`, or it will scroll away.
+ */
+export function ModalFooter({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="sheet-footer shrink-0 border-t border-slate-200/70 bg-white/55 px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-4 dark:border-white/10 dark:bg-slate-900/35">
       {children}
     </div>
   );

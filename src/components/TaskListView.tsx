@@ -74,7 +74,7 @@ export function TaskListView({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Open Tasks */}
       {filter !== 'done' && (
         <section aria-label="Open tasks">
@@ -117,18 +117,24 @@ export function TaskListView({
       {/* Completed Section (moved to bottom & visually distinct) */}
       {filter !== 'open' && doneItems.length > 0 && (
         <section aria-label="Completed tasks">
+          {/* Disclosure: a full 44px strip on touch, the original quiet label at sm+.
+              The negative margin keeps "Completed" optically aligned with the task
+              cards despite the larger padding. */}
           <button
             type="button"
             onClick={() => setCompletedOpen((v) => !v)}
-            className="mb-2.5 inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-xs font-semibold uppercase tracking-wider text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+            aria-expanded={completedOpen}
+            className="-ml-2 mb-1.5 inline-flex min-h-11 items-center gap-2 rounded-xl px-2 py-1 text-[13px] font-semibold uppercase tracking-wider text-slate-500 transition active:scale-[0.98] hover:text-slate-800 motion-reduce:transition-none sm:ml-0 sm:mb-2.5 sm:min-h-0 sm:gap-1.5 sm:rounded-lg sm:px-1 sm:py-1 sm:text-xs sm:active:scale-100 dark:text-slate-400 dark:hover:text-slate-200"
           >
             {completedOpen ? (
-              <ChevronDown className="h-3.5 w-3.5" />
+              <ChevronDown className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
             ) : (
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
             )}
             <span>Completed</span>
-            <span className="tabular-nums rounded-full bg-slate-200/80 px-1.5 py-0.2 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+            {/* `sm:py-0` restores the desktop look exactly: the previous `py-0.2`
+                is off Tailwind v4's scale and emitted no padding at all. */}
+            <span className="tabular-nums rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-bold text-slate-600 sm:px-1.5 sm:py-0 sm:text-[10px] dark:bg-white/10 dark:text-slate-300">
               {doneItems.length}
             </span>
           </button>

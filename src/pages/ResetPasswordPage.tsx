@@ -47,13 +47,16 @@ export function ResetPasswordPage() {
     >
       {done ? (
         <div className="space-y-3 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300">
-            <CheckCircle2 className="h-6 w-6" />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 sm:h-12 sm:w-12 dark:bg-emerald-500/20 dark:text-emerald-300">
+            <CheckCircle2 className="h-7 w-7 sm:h-6 sm:w-6" />
           </div>
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+          <p className="text-[15px] font-medium text-slate-700 sm:text-sm dark:text-slate-200">
             Password updated! Taking you to your workspace…
           </p>
-          <Link to="/app" className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
+          <Link
+            to="/app"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg px-1.5 text-[15px] font-semibold text-indigo-600 transition active:scale-[0.98] motion-reduce:active:scale-100 sm:min-h-0 sm:px-0 sm:text-sm dark:text-indigo-400"
+          >
             Go to workspace
           </Link>
         </div>
@@ -65,14 +68,14 @@ export function ResetPasswordPage() {
               className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
+              <span className="break-anywhere min-w-0">{error}</span>
             </div>
           )}
 
           <div>
             <label
               htmlFor="new-password"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+              className="mb-2 block text-[13px] font-semibold uppercase tracking-wide text-slate-600 sm:mb-1.5 sm:text-xs dark:text-slate-300"
             >
               New password
             </label>
@@ -80,17 +83,21 @@ export function ResetPasswordPage() {
               id="new-password"
               type="password"
               autoComplete="new-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="next"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900/70 dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-base text-slate-900 shadow-xs outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 sm:py-2.5 sm:text-sm dark:border-white/10 dark:bg-slate-900/70 dark:text-white"
             />
           </div>
 
           <div>
             <label
               htmlFor="confirm-password"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+              className="mb-2 block text-[13px] font-semibold uppercase tracking-wide text-slate-600 sm:mb-1.5 sm:text-xs dark:text-slate-300"
             >
               Confirm password
             </label>
@@ -98,17 +105,21 @@ export function ResetPasswordPage() {
               id="confirm-password"
               type="password"
               autoComplete="new-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               placeholder="Re-enter your new password"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900/70 dark:text-white"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-base text-slate-900 shadow-xs outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 sm:py-2.5 sm:text-sm dark:border-white/10 dark:bg-slate-900/70 dark:text-white"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-slate-800 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3.5 text-[15px]/5 font-semibold text-white shadow-md transition hover:bg-slate-800 active:scale-[0.98] disabled:opacity-60 motion-reduce:active:scale-100 sm:rounded-xl sm:py-2.5 sm:text-sm dark:bg-indigo-500 dark:hover:bg-indigo-400"
           >
             {submitting ? (
               <>

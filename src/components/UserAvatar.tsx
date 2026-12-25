@@ -9,10 +9,21 @@ function getInitials(user: Pick<UserProfile, 'displayName' | 'email'>): string {
   return source.slice(0, 2).toUpperCase();
 }
 
+/*
+ * Sizes are written phone-first, then handed back to their desktop values at
+ * `sm`:
+ * - `sm` sits inside the mobile top bar and the sidebar footer, next to 36px
+ *   icon buttons. It matches them on a phone and keeps its compact 32px on
+ *   desktop; `.touch-target` lifts the hit area of whatever button wraps it to
+ *   44x44 on touch without changing how big the circle looks.
+ * - `md` is already a 44px target (modal header).
+ * - `lg` is the identity card portrait — one step down on a phone so a long
+ *   email still has room beside it at 320px.
+ */
 const SIZE_CLASS = {
-  sm: 'h-8 w-8 text-xs',
+  sm: 'touch-target h-9 w-9 text-xs sm:h-8 sm:w-8',
   md: 'h-11 w-11 text-sm',
-  lg: 'h-16 w-16 text-xl',
+  lg: 'h-14 w-14 text-lg sm:h-16 sm:w-16 sm:text-xl',
 } as const;
 
 export function UserAvatar({

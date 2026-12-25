@@ -19,26 +19,41 @@ export function AuthLayout({
   const { resolvedTheme, toggleTheme } = useTheme();
 
   return (
-    <div className="antigravity-mesh relative flex min-h-dvh flex-col overflow-x-clip lg:flex-row">
+    /*
+     * Vertical safe-area insets live on the shell (the notch above the theme
+     * toggle, the home indicator below the card). They are cleared from `sm`
+     * up so the desktop two-column layout is byte-for-byte what it was.
+     */
+    <div className="antigravity-mesh pt-safe pb-safe relative flex min-h-dvh flex-col overflow-x-clip sm:pt-0 sm:pb-0 lg:flex-row">
       {/* Ambient floating aurora orbs (Google Antigravity inspired) */}
       <div
         aria-hidden="true"
-        className="animate-aurora pointer-events-none fixed -top-24 left-1/4 h-96 w-96 rounded-full bg-indigo-500/15 blur-3xl dark:bg-indigo-500/20"
+        className="animate-aurora pointer-events-none fixed -top-24 left-1/4 h-64 w-64 rounded-full bg-indigo-500/15 blur-3xl sm:h-96 sm:w-96 dark:bg-indigo-500/20"
       />
       <div
         aria-hidden="true"
-        className="animate-aurora-slow pointer-events-none fixed -bottom-24 right-1/4 h-96 w-96 rounded-full bg-sky-400/15 blur-3xl dark:bg-sky-500/15"
+        className="animate-aurora-slow pointer-events-none fixed -bottom-24 right-1/4 h-64 w-64 rounded-full bg-sky-400/15 blur-3xl sm:h-96 sm:w-96 dark:bg-sky-500/15"
       />
 
-      {/* Top right theme toggle */}
-      <button
-        type="button"
-        onClick={toggleTheme}
-        aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
-        className="glass-surface fixed right-4 top-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/70 text-slate-600 shadow-sm transition hover:scale-105 hover:text-slate-900 dark:border-white/10 dark:text-slate-300 dark:hover:text-white"
-      >
-        {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-      </button>
+      {/*
+        Top right theme toggle. The wrapper owns the safe-area offset so the
+        button keeps a clean 44px box on phones and clears the notch / the
+        landscape "ear" instead of hiding underneath it.
+      */}
+      <div className="pt-safe pr-safe pointer-events-none fixed right-0 top-0 z-30 flex sm:pt-4 sm:pr-4">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
+          className="glass-surface pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-slate-200/70 text-slate-600 shadow-sm transition hover:scale-105 hover:text-slate-900 active:scale-95 motion-reduce:active:scale-100 sm:h-10 sm:w-10 dark:border-white/10 dark:text-slate-300 dark:hover:text-white"
+        >
+          {resolvedTheme === 'dark' ? (
+            <Sun className="h-5 w-5 sm:h-4 sm:w-4" />
+          ) : (
+            <Moon className="h-5 w-5 sm:h-4 sm:w-4" />
+          )}
+        </button>
+      </div>
 
       {/* Left Hero Panel (Desktop) */}
       <div className="relative hidden flex-col justify-between overflow-hidden p-12 lg:flex lg:w-[54%] xl:p-16">
@@ -139,31 +154,58 @@ export function AuthLayout({
         </div>
       </div>
 
-      {/* Right Auth Form Panel */}
-      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 py-12 sm:px-8">
-        <div className="mb-8 flex flex-col items-center gap-2 lg:hidden">
-          <Link to="/" aria-label="Back to Cadence home">
-            <CadenceLogo size={44} showWordmark />
-          </Link>
-          {isDevMockEnabled && (
-            <span className="rounded-full border border-amber-300/70 bg-amber-50/90 px-3 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
-              Local Preview Mode
-            </span>
-          )}
-        </div>
-
-        <div className="glass-card animate-float-in w-full max-w-[420px] rounded-3xl border border-white/80 p-7 sm:p-9 dark:border-white/10">
-          <div className="mb-7">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {title}
-            </h2>
-            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
+      {/*
+        Right Auth Form Panel.
+        Horizontal padding resolves to 16px on a phone but grows to the
+        landscape notch inset when there is one. Vertical centring is done with
+        `my-auto` on the inner column rather than `justify-center` on the
+        flex container, so a tall form (errors + password strength + OAuth on a
+        320px screen) scrolls instead of having its top edge clipped away.
+      */}
+      <main className="relative z-10 flex flex-1 flex-col items-center pb-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-6 sm:pb-12 sm:pl-8 sm:pr-8 sm:pt-12">
+        <div className="my-auto flex w-full max-w-[420px] flex-col items-center">
+          <div className="mb-6 flex flex-col items-center gap-2 sm:mb-8 lg:hidden">
+            <Link
+              to="/"
+              aria-label="Back to Cadence home"
+              className="inline-flex rounded-2xl transition active:scale-[0.97] motion-reduce:active:scale-100"
+            >
+              <CadenceLogo size={44} showWordmark />
+            </Link>
+            {isDevMockEnabled && (
+              <span className="rounded-full border border-amber-300/70 bg-amber-50/90 px-3 py-0.5 text-center text-[11px] font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
+                Local Preview Mode
+              </span>
+            )}
           </div>
 
-          {children}
+          <div className="glass-card animate-float-in w-full rounded-[28px] border border-white/80 p-5 sm:rounded-3xl sm:p-9 dark:border-white/10">
+            <div className="mb-6 sm:mb-7">
+              <h2 className="font-display text-[26px]/[1.15] font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
+                {title}
+              </h2>
+              <p className="mt-2 text-[15px]/relaxed text-slate-500 sm:mt-1.5 sm:text-sm dark:text-slate-400">
+                {subtitle}
+              </p>
+            </div>
 
-          {footer && <div className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">{footer}</div>}
+            {children}
+
+            {footer && (
+              <div className="mt-6 text-center text-[15px] text-slate-500 sm:text-sm dark:text-slate-400">
+                {footer}
+              </div>
+            )}
+          </div>
         </div>
+
+        {/*
+          Reserves the on-screen keyboard's height as real document height, so
+          the submit button can always be scrolled above the keyboard on iOS
+          (where the keyboard does not shrink the layout viewport). Collapses
+          to 0 the moment the keyboard closes, and on every desktop browser.
+        */}
+        <div aria-hidden="true" className="kb-pad w-full shrink-0" />
       </main>
     </div>
   );

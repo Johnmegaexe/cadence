@@ -2,7 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!--
+      viewport-fit=cover            → env(safe-area-inset-*) becomes non-zero on notched devices
+      interactive-widget=resizes-content → Android resizes the layout for the keyboard instead of
+                                           panning the page, so fixed docks and sticky footers stay put
+      No maximum-scale / user-scalable → pinch-zoom stays available (accessibility)
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <!-- Stop iOS from turning dates & numbers inside task titles into tappable links -->
+    <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
     <title>Cadence — Calm, Effortless To-Do Workspace</title>
     <meta
       name="description"
@@ -17,8 +28,8 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Cadence" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#F8F9FB" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0B0F19" media="(prefers-color-scheme: dark)" />
+    <!-- Kept in sync with the `.dark` class below, not with the OS preference -->
+    <meta name="theme-color" content="#F8F9FB" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,7 +39,7 @@
       rel="stylesheet"
     />
 
-    <!-- Prevent theme flash before React mounts -->
+    <!-- Prevent theme flash before React mounts, and keep mobile browser chrome in step -->
     <script>
       (function () {
         try {
@@ -37,6 +48,25 @@
           var isDark = stored === 'dark' || ((!stored || stored === 'system') && prefersDark);
           if (isDark) document.documentElement.classList.add('dark');
           else document.documentElement.classList.remove('dark');
+        } catch (e) {}
+
+        try {
+          // The status bar / address bar must follow the in-app theme toggle,
+          // not the OS preference — otherwise light mode on a dark phone
+          // leaves a black notch bar above the app.
+          var meta = document.querySelector('meta[name="theme-color"]');
+          var sync = function () {
+            if (!meta) return;
+            var dark = document.documentElement.classList.contains('dark');
+            meta.setAttribute('content', dark ? '#0B0F19' : '#F8F9FB');
+          };
+          sync();
+          if (typeof MutationObserver === 'function') {
+            new MutationObserver(sync).observe(document.documentElement, {
+              attributes: true,
+              attributeFilter: ['class'],
+            });
+          }
         } catch (e) {}
       })();
     </script>

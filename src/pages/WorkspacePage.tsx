@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Loader2, Menu, Moon, Search, Sun } from 'lucide-react';
 import { Sidebar } from '../components/Sidebar';
@@ -22,6 +22,7 @@ import { CadenceLogo } from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useWorkspace } from '../hooks/useWorkspace';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { useAvatarAccent } from '../hooks/useAvatarAccent';
@@ -65,6 +66,13 @@ export function WorkspacePage() {
   } = useWorkspace(user);
 
   const pwa = usePwaInstall();
+
+  /*
+   * Below 360px (iPhone SE, small Androids) the brand wordmark, the menu
+   * button and the three trailing 44px controls no longer fit on one line, so
+   * the mobile header drops the wordmark rather than letting the row overflow.
+   */
+  const roomForWordmark = useMediaQuery('(min-width: 360px)');
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [creatingList, setCreatingList] = useState(false);
@@ -137,21 +145,36 @@ export function WorkspacePage() {
     }
   }, [loading, lists, effectiveListId, navigate]);
 
+  /*
+   * The inline quick-add bar is desktop-only, so on the phone — where the PWA
+   * shortcut actually gets used — focusing it would silently do nothing. Fall
+   * back to whatever composer is on screen, which below `md` is the dock.
+   */
+  const focusComposer = useCallback(() => {
+    const inline = quickAddRef.current;
+    // offsetParent is null while an ancestor is `display: none`.
+    if (inline && inline.offsetParent !== null) {
+      inline.focus();
+      return;
+    }
+    document.querySelector<HTMLInputElement>('input[aria-label="Quick add task"]')?.focus();
+  }, []);
+
   // Handle PWA shortcut query params (?action=new-task | ?action=focus)
   useEffect(() => {
     const action = searchParams.get('action');
     if (!action || loading) return;
     if (action === 'new-task') {
-      window.setTimeout(() => quickAddRef.current?.focus(), 80);
+      window.setTimeout(focusComposer, 80);
     } else if (action === 'focus' && activeList) {
       setFocusOpen(true);
     }
     setSearchParams({}, { replace: true });
-  }, [searchParams, setSearchParams, loading, activeList]);
+  }, [searchParams, setSearchParams, loading, activeList, focusComposer]);
 
   useKeyboardShortcuts({
     onCommandPalette: () => setPaletteOpen((v) => !v),
-    onQuickAdd: () => quickAddRef.current?.focus(),
+    onQuickAdd: focusComposer,
     onFocusMode: () => {
       if (activeList) setFocusOpen(true);
     },
@@ -321,67 +344,79 @@ export function WorkspacePage() {
       />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Mobile top header */}
-        <header className="glass-surface pt-safe flex items-center justify-between border-b border-slate-200/70 px-4 pb-3 lg:hidden dark:border-white/8">
-          <div className="flex items-center gap-2.5">
+        {/*
+         * Mobile top header. It lives outside the scroll container, so it is
+         * pinned by construction — the URL bar collapsing resizes <main>, not
+         * this row, and nothing jumps. `pt-safe` clears the notch; the
+         * `max(1rem, env(...))` gutters clear the ears in landscape.
+         */}
+        <header className="glass-surface pt-safe flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/70 pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] lg:hidden dark:border-white/8">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open lists menu"
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-200/60 dark:text-slate-200 dark:hover:bg-white/10"
+              className="tap-scale -ml-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-200/60 dark:text-slate-200 dark:hover:bg-white/10"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <CadenceLogo size={26} showWordmark />
+            {/* The wordmark is the first thing to go at 320px — the mark alone still brands the bar. */}
+            <span className="flex min-w-0 items-center overflow-hidden">
+              <CadenceLogo size={26} showWordmark={roomForWordmark} />
+            </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-0.5">
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open search and command palette"
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/10"
+              className="tap-scale flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/10"
             >
-              <Search className="h-4.5 w-4.5" />
+              <Search className="h-5 w-5" />
             </button>
             <button
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/10"
+              className="tap-scale flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/10"
             >
-              {resolvedTheme === 'dark' ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
+              {resolvedTheme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
             <button
               type="button"
               onClick={() => setProfileOpen(true)}
               aria-label="Open profile settings"
-              className="ml-0.5 rounded-full transition active:scale-90"
+              className="tap-scale -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full"
             >
               <UserAvatar user={user} accent={avatarAccent} size="sm" />
             </button>
           </div>
         </header>
 
-        {/* Main Workspace Canvas */}
-        <main className="soft-scroll flex-1 overflow-y-auto px-4 pb-28 pt-6 sm:px-8 sm:pt-8 md:pb-12">
-          <div className="mx-auto max-w-4xl space-y-6">
+        {/*
+         * Main Workspace Canvas. `pb-safe-dock` reserves the quick-add dock's
+         * height plus the home indicator below `md`, and decays to ordinary
+         * breathing room above it, so the last task is never trapped.
+         */}
+        <main className="soft-scroll pb-safe-dock flex-1 overflow-y-auto overscroll-y-contain pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-5 sm:pl-[max(2rem,env(safe-area-inset-left))] sm:pr-[max(2rem,env(safe-area-inset-right))] sm:pt-8">
+          <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
             {loading ? (
-              <div className="flex flex-col items-center justify-center py-24 text-slate-500 dark:text-slate-400">
+              <div className="flex flex-col items-center justify-center py-20 text-slate-500 sm:py-24 dark:text-slate-400">
                 <Loader2 className="mb-3 h-6 w-6 animate-spin text-indigo-500" />
                 <p className="text-sm font-medium">Syncing your lists…</p>
               </div>
             ) : error ? (
               <div
                 role="alert"
-                className="glass-card flex flex-col items-center gap-3 rounded-3xl border border-rose-200/80 p-8 text-center dark:border-rose-500/30"
+                className="glass-card flex flex-col items-center gap-3 rounded-3xl border border-rose-200/80 p-6 text-center sm:p-8 dark:border-rose-500/30"
               >
                 <AlertCircle className="h-7 w-7 text-rose-500" />
                 <p className="text-sm font-semibold text-slate-900 dark:text-white">{error}</p>
                 <button
                   type="button"
                   onClick={reload}
-                  className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-indigo-500"
+                  className="inline-flex h-11 items-center rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white transition active:scale-[0.97] motion-reduce:active:scale-100 hover:bg-slate-800 sm:h-auto sm:px-4 sm:py-2 sm:text-xs sm:active:scale-100 dark:bg-indigo-500"
                 >
                   Retry
                 </button>

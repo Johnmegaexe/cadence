@@ -19,6 +19,7 @@ import { ModalBody, ModalHeader, ModalShell } from './ModalShell';
 import { UserAvatar } from './UserAvatar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useIsMobileViewport } from '../hooks/useMediaQuery';
 import { getPasswordStrength } from '../lib/authErrors';
 import {
   AVATAR_ACCENTS,
@@ -42,6 +43,10 @@ const THEME_OPTIONS: Array<{ id: ThemeMode; label: string; icon: typeof Sun }> =
   { id: 'dark', label: 'Dark', icon: Moon },
   { id: 'system', label: 'System', icon: Monitor },
 ];
+
+/** Inputs and full-width buttons: 44px thumb target on phones, unchanged at `sm`. */
+const FIELD_CLASS =
+  'min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 sm:min-h-0 sm:text-sm dark:border-white/10 dark:bg-slate-900/70 dark:text-white';
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
@@ -78,14 +83,14 @@ function Segmented<T extends string>({
             type="button"
             onClick={() => onChange(option.id)}
             aria-pressed={active}
-            className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition active:scale-[0.97] ${
+            className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[13px] font-semibold transition active:scale-[0.97] sm:min-h-0 sm:text-xs ${
               active
                 ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            <Icon className="h-3.5 w-3.5" />
-            {option.label}
+            <Icon className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{option.label}</span>
           </button>
         );
       })}
@@ -96,6 +101,9 @@ function Segmented<T extends string>({
 /**
  * Account & preferences centre: display name, avatar colour, appearance,
  * default view, password and sign-out.
+ *
+ * Phones get a full-height sheet so switching tabs never resizes the panel
+ * under your thumb; tablets and up keep the centred, content-hugging card.
  */
 export function ProfileSettingsModal({
   open,
@@ -128,6 +136,7 @@ export function ProfileSettingsModal({
 }) {
   const { updateProfile, updatePassword } = useAuth();
   const { showToast } = useToast();
+  const isMobile = useIsMobileViewport();
 
   const [tab, setTab] = useState<TabId>('profile');
   const [name, setName] = useState(user.displayName);
@@ -214,7 +223,10 @@ export function ProfileSettingsModal({
       onClose={onClose}
       ariaLabel="Profile settings"
       maxWidth="sm:max-w-lg"
-      initialFocusRef={nameRef}
+      fullHeight
+      // Phones keep focus on the sheet itself: auto-focusing the name field
+      // would throw the keyboard up over the panel the moment it opens.
+      initialFocusRef={isMobile ? undefined : nameRef}
     >
       <ModalHeader
         onClose={onClose}
@@ -224,9 +236,13 @@ export function ProfileSettingsModal({
         icon={<UserAvatar user={user} accent={accent} size="md" />}
       />
 
-      {/* Tabs */}
-      <div className="shrink-0 px-5 pt-4 sm:px-6">
-        <div role="tablist" aria-label="Settings sections" className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/65 p-1 dark:bg-white/8">
+      {/* Tabs — icon over label on phones so "Appearance" fits a 320px third */}
+      <div className="shrink-0 px-4 pt-3 sm:px-6 sm:pt-4">
+        <div
+          role="tablist"
+          aria-label="Settings sections"
+          className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/65 p-1 dark:bg-white/8"
+        >
           {TABS.map((entry) => {
             const Icon = entry.icon;
             const active = tab === entry.id;
@@ -237,14 +253,14 @@ export function ProfileSettingsModal({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(entry.id)}
-                className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition active:scale-[0.97] ${
+                className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold transition active:scale-[0.97] sm:min-h-0 sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs ${
                   active
                     ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{entry.label}</span>
+                <Icon className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
+                <span className="max-w-full truncate">{entry.label}</span>
               </button>
             );
           })}
@@ -255,9 +271,9 @@ export function ProfileSettingsModal({
         {tab === 'profile' && (
           <div className="space-y-5">
             {/* Identity card */}
-            <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white/60 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/60 p-3.5 sm:gap-4 sm:p-4 dark:border-white/10 dark:bg-white/[0.03]">
               <UserAvatar user={user} accent={accent} size="lg" />
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="font-display truncate text-base font-bold text-slate-900 dark:text-white">
                   {user.displayName}
                 </p>
@@ -274,12 +290,12 @@ export function ProfileSettingsModal({
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl bg-slate-100/70 px-3 py-2.5 text-center dark:bg-white/[0.04]"
+                  className="min-w-0 rounded-2xl bg-slate-100/70 px-2 py-3 text-center sm:px-3 sm:py-2.5 dark:bg-white/[0.04]"
                 >
-                  <div className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
+                  <div className="font-display text-xl font-extrabold text-slate-900 sm:text-lg dark:text-white">
                     {stat.value}
                   </div>
-                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     {stat.label}
                   </div>
                 </div>
@@ -292,10 +308,10 @@ export function ProfileSettingsModal({
               {nameError && (
                 <div
                   role="alert"
-                  className="mb-2 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200"
+                  className="mb-2 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:text-xs dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200"
                 >
                   <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span>{nameError}</span>
+                  <span className="min-w-0">{nameError}</span>
                 </div>
               )}
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -310,13 +326,13 @@ export function ProfileSettingsModal({
                   }}
                   aria-label="Display name"
                   placeholder="How should we greet you?"
-                  className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900/70 dark:text-white"
+                  className={`min-w-0 flex-1 ${FIELD_CLASS}`}
                 />
                 <button
                   type="button"
                   disabled={!nameDirty || savingName}
                   onClick={() => void handleSaveName()}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 active:scale-[0.98] disabled:opacity-40 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 active:scale-[0.98] disabled:opacity-40 sm:min-h-0 dark:bg-indigo-500 dark:hover:bg-indigo-400"
                 >
                   {savingName ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                   Save
@@ -327,19 +343,21 @@ export function ProfileSettingsModal({
             {/* Email */}
             <div>
               <SectionLabel>Email address</SectionLabel>
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-100/60 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
-                <span className="truncate text-sm text-slate-600 dark:text-slate-300">{user.email}</span>
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-100/60 px-3 py-1.5 sm:py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
+                <span className="min-w-0 truncate text-sm text-slate-600 dark:text-slate-300">
+                  {user.email}
+                </span>
                 <button
                   type="button"
                   onClick={() => void handleCopyEmail()}
                   aria-label="Copy email address"
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-500 transition hover:bg-white hover:text-slate-900 active:scale-95 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-slate-500 transition hover:bg-white hover:text-slate-900 active:scale-95 sm:min-h-0 sm:px-2 sm:py-1 sm:text-[11px] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                 >
                   {emailCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   {emailCopied ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <p className="mt-1 px-1 text-[11px] text-slate-400 dark:text-slate-500">
+              <p className="mt-1 px-1 text-xs text-slate-400 sm:text-[11px] dark:text-slate-500">
                 Your email is your sign-in ID and can&rsquo;t be changed here.
               </p>
             </div>
@@ -356,7 +374,7 @@ export function ProfileSettingsModal({
                 options={THEME_OPTIONS}
                 onChange={onThemeModeChange}
               />
-              <p className="mt-1 px-1 text-[11px] text-slate-400 dark:text-slate-500">
+              <p className="mt-1 px-1 text-xs text-slate-400 sm:text-[11px] dark:text-slate-500">
                 System follows your device&rsquo;s light or dark setting automatically.
               </p>
             </div>
@@ -376,7 +394,12 @@ export function ProfileSettingsModal({
 
             <div>
               <SectionLabel>Avatar colour</SectionLabel>
-              <div className="flex flex-wrap gap-2.5">
+              {/*
+                One tidy row of six on a phone — the swatch fills its grid cell
+                and `.touch-target` lifts the hit area to 44px without making
+                the circles collide. `sm:` hands back the original wrap layout.
+              */}
+              <div className="grid grid-cols-6 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
                 {AVATAR_ACCENTS.map((option) => (
                   <button
                     key={option.id}
@@ -384,7 +407,7 @@ export function ProfileSettingsModal({
                     onClick={() => onAccentChange(option.id)}
                     aria-label={`${option.label} avatar colour`}
                     aria-pressed={accent === option.id}
-                    className={`flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br transition active:scale-90 ${getAvatarAccentClass(
+                    className={`touch-target flex aspect-square w-full items-center justify-center rounded-full bg-gradient-to-br transition active:scale-90 sm:aspect-auto sm:h-10 sm:w-10 ${getAvatarAccentClass(
                       option.id,
                     )} ${
                       accent === option.id
@@ -409,9 +432,9 @@ export function ProfileSettingsModal({
                     onInstallClick();
                     onClose();
                   }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200/80 bg-indigo-50/80 px-4 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 active:scale-[0.98] dark:border-indigo-400/25 dark:bg-indigo-500/15 dark:text-indigo-200 dark:hover:bg-indigo-500/25"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-indigo-200/80 bg-indigo-50/80 px-4 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 active:scale-[0.98] sm:min-h-0 dark:border-indigo-400/25 dark:bg-indigo-500/15 dark:text-indigo-200 dark:hover:bg-indigo-500/25"
                 >
-                  <Download className="h-4 w-4" />
+                  <Download className="h-4 w-4 shrink-0" />
                   Install Cadence on this device
                 </button>
               </div>
@@ -426,10 +449,10 @@ export function ProfileSettingsModal({
               {passwordError && (
                 <div
                   role="alert"
-                  className="mb-2 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200"
+                  className="mb-2 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:text-xs dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200"
                 >
                   <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span>{passwordError}</span>
+                  <span className="min-w-0">{passwordError}</span>
                 </div>
               )}
 
@@ -441,7 +464,7 @@ export function ProfileSettingsModal({
                   autoComplete="new-password"
                   aria-label="New password"
                   placeholder="New password"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900/70 dark:text-white"
+                  className={FIELD_CLASS}
                 />
                 <input
                   type="password"
@@ -450,7 +473,7 @@ export function ProfileSettingsModal({
                   autoComplete="new-password"
                   aria-label="Confirm new password"
                   placeholder="Confirm new password"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-slate-900/70 dark:text-white"
+                  className={FIELD_CLASS}
                 />
               </div>
 
@@ -462,7 +485,7 @@ export function ProfileSettingsModal({
                       style={{ width: `${(strength.score / 4) * 100}%` }}
                     />
                   </div>
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="shrink-0 text-xs font-semibold text-slate-500 sm:text-[11px] dark:text-slate-400">
                     {strength.label}
                   </span>
                 </div>
@@ -471,12 +494,12 @@ export function ProfileSettingsModal({
               <button
                 type="submit"
                 disabled={!password || !confirmPassword || savingPassword}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 active:scale-[0.98] disabled:opacity-40 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+                className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 active:scale-[0.98] disabled:opacity-40 sm:min-h-0 dark:bg-indigo-500 dark:hover:bg-indigo-400"
               >
                 {savingPassword ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
                 Update password
               </button>
-              <p className="mt-1 px-1 text-[11px] text-slate-400 dark:text-slate-500">
+              <p className="mt-1 px-1 text-xs text-slate-400 sm:text-[11px] dark:text-slate-500">
                 If you signed in with Google or GitHub, set a password here to also sign in by email.
               </p>
             </form>
@@ -489,9 +512,9 @@ export function ProfileSettingsModal({
                   onClose();
                   onSignOut();
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 active:scale-[0.98] dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 active:scale-[0.98] sm:min-h-0 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-4 w-4 shrink-0" />
                 Sign out of Cadence
               </button>
             </div>

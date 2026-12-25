@@ -3,6 +3,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { useVisualViewport } from './hooks/useVisualViewport';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
@@ -38,6 +39,10 @@ export function AppRoutes() {
 }
 
 export default function App() {
+  // Publishes --kb-inset / --vvh on <html> for every sheet, dock and sticky
+  // footer in the app. Mounted once here; no-op on desktop and in jsdom.
+  useVisualViewport();
+
   return (
     <ThemeProvider>
       <ToastProvider>
